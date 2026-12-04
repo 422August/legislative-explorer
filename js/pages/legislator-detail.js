@@ -1,6 +1,6 @@
 // js/pages/legislator-detail.js
 import { api } from '../api.js';
-import { getTermMeta, createElement, formatDate } from '../utils.js';
+import { getTermMeta, createElement, formatDate, updatePageMeta } from '../utils.js';
 import { createTabs } from '../components/tabs.js';
 import { createBillItem } from '../components/bill-item.js';
 import { createMeetingItem } from '../components/meeting-item.js';
@@ -13,15 +13,21 @@ export async function renderLegislatorDetail({ term, name }) {
   const meta = getTermMeta(t);
   const legName = decodeURIComponent(name);
 
+  updatePageMeta({
+    title: `${legName} - ${meta.name}立法委員`,
+    description: `中華民國立法院${meta.name}立法委員${legName}檔案、學經歷、所屬委員會、法律提案、會議出席與質詢紀錄。`,
+    path: `/term/${t}/legislator/${encodeURIComponent(legName)}`
+  });
+
   const container = createElement('div', { className: 'legislator-detail-page' });
 
   // Breadcrumb
   const breadcrumb = createElement('nav', { className: 'breadcrumb', 'aria-label': '檢索路徑' }, [
-    createElement('a', { href: '#/', text: '歷屆索引目錄' }),
+    createElement('a', { href: '/', text: '歷屆索引' }),
     createElement('span', { className: 'breadcrumb-separator', text: '/' }),
-    createElement('a', { href: `#/term/${t}`, text: `${meta.name}名冊` }),
+    createElement('a', { href: `/term/${t}`, text: `${meta.name}名冊` }),
     createElement('span', { className: 'breadcrumb-separator', text: '/' }),
-    createElement('span', { text: `${legName} 委員檔案` })
+    createElement('span', { text: legName })
   ]);
   container.appendChild(breadcrumb);
 
@@ -41,7 +47,7 @@ export async function renderLegislatorDetail({ term, name }) {
       createElement('div', { className: 'empty-title', text: '查無該委員之基本資料檔案' }),
       createElement('div', { className: 'empty-desc', text: err.message }),
       createElement('div', { style: 'margin-top: 12px;' }, [
-        createElement('a', { href: `#/term/${t}`, className: 'btn btn-primary btn-sm', text: `返回 ${meta.name} 名冊` })
+        createElement('a', { href: `/term/${t}`, className: 'btn btn-primary btn-sm', text: `返回 ${meta.name} 名冊` })
       ])
     ]));
   }
@@ -51,8 +57,8 @@ export async function renderLegislatorDetail({ term, name }) {
 
 function renderProfile(container, leg, term) {
   const fallbackImg = leg.sex === '女'
-    ? 'static/images/placeholder-female.svg'
-    : 'static/images/placeholder-male.svg';
+    ? '/static/images/placeholder-female.svg'
+    : '/static/images/placeholder-male.svg';
 
   // Official Member Dossier Sheet
   const dossier = createElement('div', { className: 'dossier-sheet' });
@@ -168,13 +174,6 @@ function renderProfile(container, leg, term) {
 
   // If Term 1: Show historical archive notice
   if (term === 1) {
-    const term1Notice = createElement('div', { className: 'notice-box' }, [
-      createElement('div', { className: 'notice-box-title', text: '第 1 屆議事與發言紀錄存檔檢索指引' }),
-      createElement('div', {
-        text: '第 1 屆委員（行憲首屆至民國 80 年底退職）之議案、審議發言與質詢全宗收錄於立法院國會圖書館歷史問政檔案暨立法院公報典藏系統。現行立法院開放資料 API 主要提供國會全面改選後（特別是第 8 屆起）之結構化數位議事資料。'
-      })
-    ]);
-    container.appendChild(term1Notice);
     return;
   }
 
@@ -183,19 +182,19 @@ function renderProfile(container, leg, term) {
     style: 'margin-top: var(--space-4); display: flex; gap: 8px; flex-wrap: wrap; align-items: center;'
   }, [
     createElement('a', {
-      href: `#/bills?term=${term}&q=${encodeURIComponent(leg.name)}`,
+      href: `/bills?term=${term}&q=${encodeURIComponent(leg.name)}`,
       className: 'btn btn-primary btn-sm',
-      text: `搜尋 ${leg.name} 委員全宗議案紀錄`
+      text: `${leg.name} 相關議案`
     }),
     createElement('a', {
-      href: `#/bills?term=${term}`,
+      href: `/bills?term=${term}`,
       className: 'btn btn-sm',
-      text: `檢索第 ${term} 屆全部法律議案`
+      text: `第 ${term} 屆議案`
     }),
     createElement('a', {
-      href: `#/term/${term}/meetings`,
+      href: `/term/${term}/meetings`,
       className: 'btn btn-sm',
-      text: `檢視第 ${term} 屆會議紀錄`
+      text: `第 ${term} 屆會議`
     })
   ]);
   container.appendChild(profileActions);
@@ -279,9 +278,9 @@ function renderProfile(container, leg, term) {
         text: `共列出 ${data.total || bills.length} 筆${type === 'propose' ? '主提案' : '連署提案'}紀錄`
       }),
       createElement('a', {
-        href: `#/bills?term=${term}&q=${encodeURIComponent(leg.name)}`,
+        href: `/bills?term=${term}&q=${encodeURIComponent(leg.name)}`,
         className: 'btn btn-sm',
-        text: `在全宗議案庫搜尋【${leg.name}】法案 →`
+        text: `搜尋 ${leg.name} 議案 →`
       })
     ]);
     tabsContent.appendChild(tabHeader);

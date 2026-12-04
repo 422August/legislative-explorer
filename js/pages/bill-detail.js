@@ -1,42 +1,48 @@
 // js/pages/bill-detail.js
 import { api } from '../api.js';
-import { getTermMeta, createElement, formatDate, getAttachmentInfo, normalizeAttachmentUrl } from '../utils.js';
+import { getTermMeta, createElement, formatDate, getAttachmentInfo, normalizeAttachmentUrl, updatePageMeta } from '../utils.js';
 import { showToast } from '../components/toast.js';
 
 export async function renderBillDetail({ term, billNo }) {
   const t = parseInt(term, 10);
   const meta = getTermMeta(t);
 
+  updatePageMeta({
+    title: `議案 ${billNo} - ${meta.name}`,
+    description: `中華民國立法院${meta.name}議案 ${billNo} 審議進度、提案人、連署人與關係文書全文。`,
+    path: `/term/${t}/bill/${billNo}`
+  });
+
   const container = createElement('div', { className: 'bill-detail-page' });
 
   // Breadcrumb
   const breadcrumb = createElement('nav', { className: 'breadcrumb', 'aria-label': '檢索路徑' }, [
-    createElement('a', { href: '#/', text: '歷屆索引目錄' }),
+    createElement('a', { href: '/', text: '歷屆索引' }),
     createElement('span', { className: 'breadcrumb-separator', text: '/' }),
-    createElement('a', { href: `#/term/${t}`, text: `${meta.name}名冊` }),
+    createElement('a', { href: `/term/${t}`, text: `${meta.name}名冊` }),
     createElement('span', { className: 'breadcrumb-separator', text: '/' }),
-    createElement('a', { href: `#/bills?term=${t}`, text: `${meta.name}議案檢索` }),
+    createElement('a', { href: `/bills?term=${t}`, text: `${meta.name}議案` }),
     createElement('span', { className: 'breadcrumb-separator', text: '/' }),
-    createElement('span', { text: `議案編號：${billNo}` })
+    createElement('span', { text: billNo })
   ]);
   container.appendChild(breadcrumb);
 
   // Sub Navigation Actions
   const subNav = createElement('div', { style: 'margin-bottom: var(--space-4); display: flex; gap: 8px; flex-wrap: wrap;' }, [
     createElement('a', {
-      href: `#/bills?term=${t}`,
+      href: `/bills?term=${t}`,
       className: 'btn btn-sm',
-      text: `返回 ${meta.name} 議案列表`
+      text: `${meta.name}議案列表`
     }),
     createElement('a', {
-      href: '#/bills',
+      href: '/bills',
       className: 'btn btn-sm',
-      text: '法律議案全宗檢索'
+      text: '全部議案'
     }),
     createElement('a', {
-      href: `#/term/${t}`,
+      href: `/term/${t}`,
       className: 'btn btn-sm',
-      text: `返回 ${meta.name} 委員名冊`
+      text: `${meta.name}委員名冊`
     })
   ]);
   container.appendChild(subNav);
@@ -58,7 +64,7 @@ export async function renderBillDetail({ term, billNo }) {
       createElement('div', { className: 'empty-title', text: '查無該議案審議資料' }),
       createElement('div', { className: 'empty-desc', text: err.message }),
       createElement('div', { style: 'margin-top: 12px;' }, [
-        createElement('a', { href: `#/term/${t}`, className: 'btn btn-primary btn-sm', text: `返回 ${meta.name} 名冊` })
+        createElement('a', { href: `/term/${t}`, className: 'btn btn-primary btn-sm', text: `返回 ${meta.name} 名冊` })
       ])
     ]));
   }
@@ -68,6 +74,11 @@ export async function renderBillDetail({ term, billNo }) {
 
 async function renderBillContent(container, bill, term, billNo) {
   const billName = bill['議案名稱'] || bill.billName || '立法院審議議案';
+  updatePageMeta({
+    title: `${billName} (${billNo})`,
+    description: `立法院第 ${term} 屆議案「${billName}」（${billNo}）之提案人、連署人、審議進度與關係文書。`,
+    path: `/term/${term}/bill/${billNo}`
+  });
   const rawDate = bill['最新進度日期'] || bill['提案日期'] || '';
   const dateStr = formatDate(rawDate);
   const proposers = bill['提案人'] || [];
@@ -117,7 +128,7 @@ async function renderBillContent(container, bill, term, billNo) {
     const list = createElement('div', { style: 'display: flex; flex-wrap: wrap; gap: 8px;' });
     proposers.forEach(p => {
       list.appendChild(createElement('a', {
-        href: `#/term/${term}/legislator/${encodeURIComponent(p)}`,
+        href: `/term/${term}/legislator/${encodeURIComponent(p)}`,
         style: 'color: var(--color-primary); font-weight: 600;',
         text: p
       }));
@@ -137,7 +148,7 @@ async function renderBillContent(container, bill, term, billNo) {
     const list = createElement('div', { style: 'display: flex; flex-wrap: wrap; gap: 6px; line-height: 1.6;' });
     cosigners.forEach((c, idx) => {
       list.appendChild(createElement('a', {
-        href: `#/term/${term}/legislator/${encodeURIComponent(c)}`,
+        href: `/term/${term}/legislator/${encodeURIComponent(c)}`,
         style: 'color: var(--color-text-secondary);',
         text: c
       }));

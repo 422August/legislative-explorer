@@ -148,7 +148,7 @@ export function normalizeLegislator(raw, termNum) {
     picUrl = picUrl.replace(/^http:\/\//, 'https://');
   }
   if (!picUrl) {
-    picUrl = sex === '女' ? 'static/images/placeholder-female.svg' : 'static/images/placeholder-male.svg';
+    picUrl = sex === '女' ? '/static/images/placeholder-female.svg' : '/static/images/placeholder-male.svg';
   }
 
   const hasLeft = raw['是否離職'] === '是' || raw.leaveFlag === '是' || raw.hasLeft === true;
@@ -345,5 +345,34 @@ export function extractCommitteeMembers(legislators = [], committeeName = '', se
     if (a.isConvenor !== b.isConvenor) return a.isConvenor ? -1 : 1;
     return a.legislator.name.localeCompare(b.legislator.name, 'zh-Hant');
   });
+}
+
+const SITE_NAME = '立法院歷屆問政檢索系統 ｜ Legislative Explorer';
+const DEFAULT_DESC = '中華民國立法院歷屆立法委員暨問政紀錄檢索系統，收錄第1屆至第11屆委員名錄、法律提案、委員會、議程會議與質詢紀錄。';
+
+function setMetaContent(selector, content) {
+  const el = document.querySelector(selector);
+  if (el && content) {
+    el.setAttribute('content', content);
+  }
+}
+
+export function updatePageMeta({ title, description, path } = {}) {
+  const fullTitle = title ? `${title} ｜ 立法院歷屆問政檢索系統` : SITE_NAME;
+  const desc = description || DEFAULT_DESC;
+  const canonicalUrl = `${window.location.origin}${path || (window.location.pathname + window.location.search)}`;
+
+  document.title = fullTitle;
+  setMetaContent('meta[name="description"]', desc);
+  setMetaContent('meta[property="og:title"]', fullTitle);
+  setMetaContent('meta[property="og:description"]', desc);
+  setMetaContent('meta[property="og:url"]', canonicalUrl);
+  setMetaContent('meta[name="twitter:title"]', fullTitle);
+  setMetaContent('meta[name="twitter:description"]', desc);
+
+  const canonical = document.querySelector('link[rel="canonical"]');
+  if (canonical) {
+    canonical.setAttribute('href', canonicalUrl);
+  }
 }
 

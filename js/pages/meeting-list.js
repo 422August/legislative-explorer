@@ -1,6 +1,6 @@
 // js/pages/meeting-list.js
 import { api } from '../api.js';
-import { getTermMeta, createElement } from '../utils.js';
+import { getTermMeta, createElement, updatePageMeta } from '../utils.js';
 import { createMeetingItem } from '../components/meeting-item.js';
 import { createSkeletonList } from '../components/skeleton.js';
 import { createPagination } from '../components/pagination.js';
@@ -10,24 +10,26 @@ export async function renderMeetingList({ term }) {
   const t = parseInt(term, 10);
   const meta = getTermMeta(t);
 
+  updatePageMeta({
+    title: `${meta.name} 會議議事錄`,
+    description: `中華民國立法院${meta.name}院會、常設委員會與聯席審查會議議程與紀錄。`,
+    path: `/term/${t}/meetings`
+  });
+
   const container = createElement('div', { className: 'meeting-list-page' });
 
   // Breadcrumb
   const breadcrumb = createElement('nav', { className: 'breadcrumb', 'aria-label': '檢索路徑' }, [
-    createElement('a', { href: '#/', text: '歷屆索引目錄' }),
+    createElement('a', { href: '/', text: '歷屆索引' }),
     createElement('span', { className: 'breadcrumb-separator', text: '/' }),
-    createElement('a', { href: `#/term/${t}`, text: `${meta.name}名冊` }),
+    createElement('a', { href: `/term/${t}`, text: `${meta.name}名冊` }),
     createElement('span', { className: 'breadcrumb-separator', text: '/' }),
-    createElement('span', { text: '會議議程與事由' })
+    createElement('span', { text: '會議議事錄' })
   ]);
   container.appendChild(breadcrumb);
 
   const header = createElement('div', { className: 'page-header' }, [
-    createElement('h1', { className: 'page-title', text: `${meta.name} 會議議事錄檢索` }),
-    createElement('p', {
-      className: 'page-desc',
-      text: `收錄立法院${meta.name}之全院院會、各常設委員會及聯席審查會議議程、事由與紀錄。`
-    })
+    createElement('h1', { className: 'page-title', text: `${meta.name} 會議議事錄` })
   ]);
   container.appendChild(header);
 

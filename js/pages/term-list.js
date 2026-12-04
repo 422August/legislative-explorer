@@ -1,6 +1,6 @@
 // js/pages/term-list.js
 import { api } from '../api.js';
-import { getTermMeta, createElement } from '../utils.js';
+import { getTermMeta, createElement, updatePageMeta } from '../utils.js';
 import { createLegislatorCard } from '../components/legislator-card.js';
 import { createFilterBar } from '../components/filter-bar.js';
 import { createSkeletonCards } from '../components/skeleton.js';
@@ -13,11 +13,17 @@ export async function renderTermList({ term }) {
   const t = parseInt(term, 10);
   const meta = getTermMeta(t);
 
+  updatePageMeta({
+    title: `${meta.name} 立法委員名冊 (${meta.years})`,
+    description: `中華民國立法院${meta.name}（${meta.years}）全體立法委員名冊、政黨席次、選區分佈與問政紀錄查詢。`,
+    path: `/term/${t}`
+  });
+
   const container = createElement('div', { className: 'term-list-page' });
 
   // Breadcrumb
   const breadcrumb = createElement('nav', { className: 'breadcrumb', 'aria-label': '檢索路徑' }, [
-    createElement('a', { href: '#/', text: '歷屆索引目錄' }),
+    createElement('a', { href: '/', text: '歷屆索引' }),
     createElement('span', { className: 'breadcrumb-separator', text: '/' }),
     createElement('span', { text: meta.name })
   ]);
@@ -27,50 +33,26 @@ export async function renderTermList({ term }) {
   const header = createElement('div', { className: 'page-header' }, [
     createElement('div', { style: 'display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;' }, [
       createElement('h1', { className: 'page-title', style: 'margin: 0;', text: `${meta.name} 立法委員名冊` }),
-      createElement('span', { className: 'tag tag-primary', text: `任期：${meta.years}` })
-    ]),
-    createElement('p', {
-      className: 'page-desc',
-      style: 'margin-top: 6px;',
-      text: meta.description
-    })
+      meta.years ? createElement('span', { className: 'tag tag-primary', text: meta.years }) : null
+    ].filter(Boolean))
   ]);
   container.appendChild(header);
-
-  // Term Specific Archival Notices
-  if (t === 1) {
-    const term1Notice = createElement('div', { className: 'notice-box' }, [
-      createElement('div', { className: 'notice-box-title', text: '行憲第 1 屆歷史檔案典藏說明' }),
-      createElement('div', {
-        text: '本名冊包含民國 37 年行憲首屆在中國大陸各省市、職業團體當選之立法委員，以及政府遷台後歷次中央民意代表增額選舉當選人，共計 1,183 席。原始影像於立法院國會圖書館典藏中以男女剪影記錄，本系統提供完整之黨籍、選區代表及生平簡歷存檔。'
-      })
-    ]);
-    container.appendChild(term1Notice);
-  } else if (t === 2) {
-    const term2Notice = createElement('div', { className: 'notice-box' }, [
-      createElement('div', { className: 'notice-box-title', text: '第 2 屆影像典藏說明' }),
-      createElement('div', {
-        text: '第 2 屆（1993–1996 年）為國會全面改選後首屆三年任期國會。立法院數位開放資料庫中僅收錄部分委員之彩色肖像，其餘委員依館藏性別剪影顯示。'
-      })
-    ]);
-    container.appendChild(term2Notice);
-  }
 
   // Action links
   const subNavLinks = [
     createElement('a', {
-      href: `#/term/${t}/meetings`,
+      href: `/term/${t}/meetings`,
       className: 'btn btn-sm',
-      text: '檢視本屆次會議紀錄與議事錄'
+      text: '會議議事錄'
     })
   ];
 
   if (t !== 2 && t !== 3) {
     subNavLinks.push(
       createElement('a', {
-        href: `#/term/${t}/committees`,
+        href: `/term/${t}/committees`,
         className: 'btn btn-sm',
-        text: `檢視第 ${t} 屆委員會名冊`
+        text: '委員會名冊'
       })
     );
   }
@@ -78,9 +60,9 @@ export async function renderTermList({ term }) {
   if (t >= 2) {
     subNavLinks.push(
       createElement('a', {
-        href: `#/bills?term=${t}`,
+        href: `/bills?term=${t}`,
         className: 'btn btn-primary btn-sm',
-        text: `檢索第 ${t} 屆法律議案全宗`
+        text: '法律議案'
       })
     );
   }

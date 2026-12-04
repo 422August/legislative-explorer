@@ -54,7 +54,7 @@ class ApiClient {
     if (t === 1) {
       // Load static JSON for Term 1
       try {
-        const resp = await fetch('static/data/term-01-legislators.json');
+        const resp = await fetch('/static/data/term-01-legislators.json');
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         rawList = await resp.json();
       } catch (err) {

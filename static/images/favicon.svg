@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Legislative Explorer Icon">
+  <rect width="64" height="64" rx="12" fill="#1a365d"/>
+  <!-- Pediment -->
+  <polygon points="32,12 52,23 12,23" fill="#e2e8f0"/>
+  <!-- Entablature -->
+  <rect x="12" y="24" width="40" height="3.5" rx="1" fill="#cbd5e1"/>
+  <!-- Three Columns -->
+  <rect x="16" y="29" width="5.5" height="17" rx="1" fill="#f8fafc"/>
+  <rect x="29.25" y="29" width="5.5" height="17" rx="1" fill="#f8fafc"/>
+  <rect x="42.5" y="29" width="5.5" height="17" rx="1" fill="#f8fafc"/>
+  <!-- Base Steps -->
+  <rect x="11" y="47.5" width="42" height="3.5" rx="1" fill="#cbd5e1"/>
+  <rect x="15" y="19.5" width="34" height="2" rx="1" fill="#d69e2e"/>
+</svg>

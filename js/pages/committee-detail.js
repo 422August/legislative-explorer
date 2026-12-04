@@ -1,4 +1,4 @@
-import { createElement, extractCommitteeMembers, getPartyInfo, formatDate } from '../utils.js';
+import { createElement, extractCommitteeMembers, getPartyInfo, formatDate, updatePageMeta } from '../utils.js';
 import { api } from '../api.js';
 import { createTabs } from '../components/tabs.js';
 import { COMMITTEES_CURRENT, COMMITTEES_SPECIAL, COMMITTEES_HISTORICAL, getCurrentTerm } from '../constants.js';
@@ -22,15 +22,21 @@ export async function renderCommitteeDetail({ term, committeeKey = '' } = {}) {
 
   const committeeName = committeeMeta.name;
 
+  updatePageMeta({
+    title: `${committeeName} - 第 ${currentTerm} 屆`,
+    description: `中華民國立法院第 ${currentTerm} 屆${committeeName}成員名冊、召集委員、審查法律提案與會議議程。`,
+    path: `/term/${currentTerm}/committee/${encodeURIComponent(committeeName)}`
+  });
+
   const root = createElement('div', { class: 'committee-page' });
 
   // 2. 麵包屑導覽
   const breadcrumb = createElement('nav', { class: 'breadcrumb', 'aria-label': '路徑導覽' }, [
-    createElement('a', { href: '#/' }, '歷屆索引目錄'),
+    createElement('a', { href: '/' }, '歷屆索引'),
     createElement('span', { class: 'breadcrumb-separator' }, '/'),
-    createElement('a', { href: `#/term/${currentTerm}` }, `第 ${currentTerm} 屆名冊`),
+    createElement('a', { href: `/term/${currentTerm}` }, `第 ${currentTerm} 屆名冊`),
     createElement('span', { class: 'breadcrumb-separator' }, '/'),
-    createElement('a', { href: `#/term/${currentTerm}/committees` }, '委員會索引'),
+    createElement('a', { href: `/term/${currentTerm}/committees` }, '委員會'),
     createElement('span', { class: 'breadcrumb-separator' }, '/'),
     createElement('span', { class: 'breadcrumb-current' }, committeeName)
   ]);
@@ -47,7 +53,6 @@ export async function renderCommitteeDetail({ term, committeeKey = '' } = {}) {
     ]),
     createElement('div', { class: 'committee-dossier-body' }, [
       createElement('div', { style: 'font-size: var(--font-size-xs); color: var(--color-text-secondary); line-height: 1.6;' }, [
-        createElement('strong', {}, '主管業務與職掌範圍：'),
         createElement('span', {}, committeeMeta.desc)
       ])
     ])
@@ -196,15 +201,15 @@ function renderMemberCard(memberData, term) {
   const pInfo = getPartyInfo(leg.party);
 
   const card = createElement('a', {
-    href: `#/term/${term}/legislator/${encodeURIComponent(leg.name)}`,
+    href: `/term/${term}/legislator/${encodeURIComponent(leg.name)}`,
     class: `committee-member-card ${memberData.isConvenor ? 'is-convenor' : ''}`
   });
 
   const photo = createElement('img', {
-    src: leg.picUrl || 'static/images/placeholder-male.svg',
+    src: leg.picUrl || '/static/images/placeholder-male.svg',
     alt: leg.name,
     class: 'committee-member-photo',
-    onerror: (e) => { e.target.src = 'static/images/placeholder-male.svg'; }
+    onerror: (e) => { e.target.src = '/static/images/placeholder-male.svg'; }
   });
   card.appendChild(photo);
 
@@ -287,7 +292,7 @@ async function renderBillsTab(container, committeeName, term) {
             createElement('td', { style: 'font-family: var(--font-family-mono); font-size: 11px;' }, bNo),
             createElement('td', {}, [
               createElement('a', {
-                href: `#/term/${term}/bill/${bNo}`,
+                href: `/term/${term}/bill/${bNo}`,
                 style: 'font-weight: 600; color: var(--color-primary); text-decoration: none; display: block; line-height: 1.4;'
               }, b['議案名稱'] || '法律案'),
               createElement('div', { style: 'font-size: 11px; color: var(--color-text-muted); margin-top: 2px;' },

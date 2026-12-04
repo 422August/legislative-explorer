@@ -1,6 +1,6 @@
 import { api } from '../api.js';
 import { TERM_DATES, getCurrentTerm } from '../constants.js';
-import { createElement, debounce } from '../utils.js';
+import { createElement, updatePageMeta } from '../utils.js';
 import { createBillItem } from '../components/bill-item.js';
 import { createSkeletonList } from '../components/skeleton.js';
 import { createPagination } from '../components/pagination.js';
@@ -9,7 +9,7 @@ import { showToast } from '../components/toast.js';
 export async function renderBillSearch({ searchParams = '' }) {
   const container = createElement('div', { className: 'bill-search-page' });
 
-  // Parse initial query parameters from hash URL
+  // Parse initial query parameters from URL
   const params = new URLSearchParams(searchParams);
   const initialQuery = params.get('q') || '';
   const initialTerm = params.get('term') || params.get('屆') || '';
@@ -25,19 +25,15 @@ export async function renderBillSearch({ searchParams = '' }) {
 
   // Breadcrumb
   const breadcrumb = createElement('nav', { className: 'breadcrumb', 'aria-label': '檢索路徑' }, [
-    createElement('a', { href: '#/', text: '歷屆索引目錄' }),
+    createElement('a', { href: '/', text: '歷屆索引' }),
     createElement('span', { className: 'breadcrumb-separator', text: '/' }),
-    createElement('span', { text: '法律議案全宗檢索' })
+    createElement('span', { text: '法律議案檢索' })
   ]);
   container.appendChild(breadcrumb);
 
   // Page Header
   const header = createElement('div', { className: 'page-header' }, [
-    createElement('h1', { className: 'page-title', text: '立法院法律議案全宗檢索' }),
-    createElement('p', {
-      className: 'page-desc',
-      text: '支援跨會期檢索立法院審議之法律草案、修正條文、議案編號、提案單位與提案委員。'
-    })
+    createElement('h1', { className: 'page-title', text: '法律議案檢索' })
   ]);
   container.appendChild(header);
 
@@ -67,10 +63,10 @@ export async function renderBillSearch({ searchParams = '' }) {
 
   // Scope Select Filter
   const scopeOptions = [
-    createElement('option', { value: 'title_or_proposer', text: '法案名稱與提案人 (最精準)' }),
-    createElement('option', { value: 'title', text: '僅限法案名稱 (法條名稱)' }),
-    createElement('option', { value: 'proposer', text: '僅限主要提案人 (提案委員)' }),
-    createElement('option', { value: 'all', text: '全文檢索 (含案由說明與連署人)' })
+    createElement('option', { value: 'title_or_proposer', text: '名稱與提案人' }),
+    createElement('option', { value: 'title', text: '法案名稱' }),
+    createElement('option', { value: 'proposer', text: '提案人' }),
+    createElement('option', { value: 'all', text: '全文檢索' })
   ];
 
   const scopeSelect = createElement('select', {
@@ -154,15 +150,25 @@ export async function renderBillSearch({ searchParams = '' }) {
     contentArea.appendChild(createSkeletonList(5));
     countStat.textContent = '檢索中...';
 
-    // Update URL hash without full reload
+    // Update URL without full reload
     const newParams = new URLSearchParams();
     if (state.query) newParams.set('q', state.query);
     if (state.term) newParams.set('term', state.term);
     if (state.scope && state.scope !== 'title_or_proposer') newParams.set('scope', state.scope);
-    const hashSuffix = newParams.toString() ? `?${newParams.toString()}` : '';
-    if (window.location.hash !== `#/bills${hashSuffix}`) {
-      history.replaceState(null, '', `#/bills${hashSuffix}`);
+    const querySuffix = newParams.toString() ? `?${newParams.toString()}` : '';
+    const targetUrl = `/bills${querySuffix}`;
+    if (window.location.pathname + window.location.search !== targetUrl) {
+      history.replaceState(null, '', targetUrl);
     }
+
+    const titleParts = ['法律議案檢索'];
+    if (state.term) titleParts.unshift(`第 ${state.term} 屆`);
+    if (state.query) titleParts.unshift(`「${state.query}」`);
+    updatePageMeta({
+      title: titleParts.join(' '),
+      description: `立法院法律議案、草案、修正條文與提案委員檢索${state.term ? `（第 ${state.term} 屆）` : ''}。`,
+      path: targetUrl
+    });
 
     try {
       const data = await api.searchBills({
@@ -202,14 +208,14 @@ export async function renderBillSearch({ searchParams = '' }) {
 
     if (bills.length === 0) {
       let emptyTitle = '查無符合條件之法律議案';
-      let emptyDesc = '請嘗試減少關鍵字字元、檢查議案字號，或切換至「全部屆次」擴大檢索範圍。';
+      let emptyDesc = '請調整關鍵字或屆次條件。';
 
       if (state.term && parseInt(state.term, 10) < 5) {
-        emptyTitle = `第 ${state.term} 屆紙本典藏檔案說明`;
-        emptyDesc = `立法院第 ${state.term} 屆之法律提案與關係文書收錄於立法院公報典藏系統與國會圖書館歷史問政檔案，開放資料 API 自第 5 屆起提供數位結構化資料。請切換至第 5～11 屆檢索數位法律案。`;
+        emptyTitle = `第 ${state.term} 屆無數位議案資料`;
+        emptyDesc = '開放資料僅提供第 5 屆起之數位法律案。';
       } else if (state.query) {
-        emptyTitle = `查無包含「${state.query}」之法律議案`;
-        emptyDesc = '建議檢查關鍵字是否有錯別字，或嘗試以更簡短的法條簡稱、提案人姓名進行搜尋。';
+        emptyTitle = `查無「${state.query}」相關議案`;
+        emptyDesc = '請嘗試縮短關鍵字或切換檢索範圍。';
       }
 
       contentArea.appendChild(createElement('div', { className: 'empty-state' }, [

@@ -3,11 +3,11 @@ import { createElement } from '../utils.js';
 
 export function createLegislatorCard(leg) {
   const fallbackImg = leg.sex === '女'
-    ? 'static/images/placeholder-female.svg'
-    : 'static/images/placeholder-male.svg';
+    ? '/static/images/placeholder-female.svg'
+    : '/static/images/placeholder-male.svg';
 
   const card = createElement('a', {
-    href: `#/term/${leg.term}/legislator/${encodeURIComponent(leg.name)}`,
+    href: `/term/${leg.term}/legislator/${encodeURIComponent(leg.name)}`,
     className: 'roster-card'
   });
 

@@ -21,7 +21,7 @@ export function createBillItem(bill, term) {
   }, [
     createElement('div', { style: 'font-weight: 700; font-size: 0.9375rem;' }, [
       createElement('a', {
-        href: `#/term/${billTerm}/bill/${billNo}`,
+        href: `/term/${billTerm}/bill/${billNo}`,
         style: 'color: var(--color-text);',
         text: billName
       })
@@ -66,7 +66,7 @@ export function createBillItem(bill, term) {
   });
 
   actionsRow.appendChild(createElement('a', {
-    href: `#/term/${term || bill['屆'] || 11}/bill/${billNo}`,
+    href: `/term/${term || bill['屆'] || 11}/bill/${billNo}`,
     className: 'btn btn-sm btn-primary',
     text: '案由與全文紀錄'
   }));

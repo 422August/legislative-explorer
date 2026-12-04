@@ -13,7 +13,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const curNav = document.getElementById('nav-current-term');
     if (curNav) {
       curNav.textContent = `第 ${latest} 屆現任`;
-      curNav.setAttribute('href', `#/term/${latest}`);
+      curNav.setAttribute('href', `/term/${latest}`);
     }
   }).catch(() => {});
 
@@ -41,22 +41,6 @@ document.addEventListener('DOMContentLoaded', () => {
       themeToggleBtn.setAttribute('title', t === 'dark' ? '切換為淺色檢索視圖' : '切換為深色檢索視圖');
     }
   }
-
-  // Active Nav Link Tracker
-  function updateActiveNav() {
-    const hash = window.location.hash || '#/';
-    document.querySelectorAll('.header-nav .nav-link').forEach(link => {
-      const href = link.getAttribute('href');
-      if (href === hash || (href !== '#/' && hash.startsWith(href))) {
-        link.classList.add('active');
-      } else {
-        link.classList.remove('active');
-      }
-    });
-  }
-
-  window.addEventListener('hashchange', updateActiveNav);
-  updateActiveNav();
 
   // Network Online/Offline status
   window.addEventListener('online', () => {
