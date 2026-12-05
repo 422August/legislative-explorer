@@ -144,8 +144,16 @@ export function normalizeLegislator(raw, termNum) {
 
   // Photo URL
   let picUrl = String(raw['照片位址'] || raw.picUrl || raw.picPath || '').trim();
-  if (picUrl && picUrl.startsWith('http://')) {
-    picUrl = picUrl.replace(/^http:\/\//, 'https://');
+  if (picUrl) {
+    if (picUrl.startsWith('//')) {
+      picUrl = `https:${picUrl}`;
+    } else if (picUrl.startsWith('/')) {
+      picUrl = `https://www.ly.gov.tw${picUrl}`;
+    } else if (picUrl.startsWith('http://')) {
+      picUrl = picUrl.replace(/^http:\/\//, 'https://');
+    }
+    // Collapse accidental double slashes in URL path (e.g. ly.gov.tw//Images/...)
+    picUrl = picUrl.replace(/^(https:\/\/[^/]+)\/+/, '$1/');
   }
   if (!picUrl) {
     picUrl = sex === '女' ? '/static/images/placeholder-female.svg' : '/static/images/placeholder-male.svg';
@@ -419,5 +427,46 @@ export function createShareButtons({ citationLabel, showToast, onOpenShareCard }
   );
 
   return buttons;
+}
+
+/**
+ * Return a CDN-resized WebP URL for external legislator portraits, or original for local assets.
+ */
+export function getOptimizedImageUrl(picUrl, width = 320) {
+  if (!picUrl || picUrl.startsWith('/')) return picUrl;
+  return `https://wsrv.nl/?url=${encodeURIComponent(picUrl)}&w=${width}&q=80&output=webp`;
+}
+
+/**
+ * Create a lazy-loaded, async-decoded <img> with 2-step fallback:
+ * CDN WebP -> original URL -> local SVG placeholder.
+ */
+export function createLegislatorImg({ picUrl, sex, alt, width = 320 }) {
+  const fallbackImg = sex === '女'
+    ? '/static/images/placeholder-female.svg'
+    : '/static/images/placeholder-male.svg';
+  const originalUrl = picUrl || fallbackImg;
+  const primaryUrl = getOptimizedImageUrl(originalUrl, width) || fallbackImg;
+
+  const img = createElement('img', {
+    src: primaryUrl,
+    alt: alt || '立法委員肖像',
+    loading: 'lazy',
+    decoding: 'async',
+    referrerpolicy: 'no-referrer'
+  });
+
+  img.addEventListener('error', function () {
+    const stage = this.dataset.fallbackStage || '0';
+    if (stage === '0' && primaryUrl !== originalUrl && originalUrl !== fallbackImg) {
+      this.dataset.fallbackStage = '1';
+      this.src = originalUrl;
+    } else if (this.src !== fallbackImg && !this.src.endsWith(fallbackImg)) {
+      this.dataset.fallbackStage = '2';
+      this.src = fallbackImg;
+    }
+  });
+
+  return img;
 }
 

@@ -31,11 +31,16 @@ export default async function handler(req, res) {
   }
 
   try {
-    const upstream = await fetch(target.toString(), {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    const cleanUrl = target.toString().replace(/^(https?:\/\/[^/]+)\/+/, '$1/');
+    const upstream = await fetch(cleanUrl, {
+      signal: controller.signal,
       headers: {
         'User-Agent': 'Mozilla/5.0 (compatible; LYDB-ShareCard/1.0)'
       }
     });
+    clearTimeout(timer);
 
     if (!upstream.ok) {
       return res.status(upstream.status).end();

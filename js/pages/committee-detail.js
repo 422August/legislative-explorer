@@ -1,4 +1,4 @@
-import { createElement, extractCommitteeMembers, getPartyInfo, formatDate, updatePageMeta, createShareButtons } from '../utils.js';
+import { createElement, extractCommitteeMembers, getPartyInfo, formatDate, updatePageMeta, createShareButtons, createLegislatorImg } from '../utils.js';
 import { api } from '../api.js';
 import { createTabs } from '../components/tabs.js';
 import { openShareCardModal } from '../components/share-card.js';
@@ -238,12 +238,13 @@ function renderMemberCard(memberData, term) {
     class: `committee-member-card ${memberData.isConvenor ? 'is-convenor' : ''}`
   });
 
-  const photo = createElement('img', {
-    src: leg.picUrl || '/static/images/placeholder-male.svg',
+  const photo = createLegislatorImg({
+    picUrl: leg.picUrl,
+    sex: leg.sex,
     alt: leg.name,
-    class: 'committee-member-photo',
-    onerror: (e) => { e.target.src = '/static/images/placeholder-male.svg'; }
+    width: 160
   });
+  photo.className = 'committee-member-photo';
   card.appendChild(photo);
 
   const info = createElement('div', { class: 'committee-member-info' }, [

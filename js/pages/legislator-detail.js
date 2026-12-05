@@ -1,6 +1,6 @@
 // js/pages/legislator-detail.js
 import { api } from '../api.js';
-import { getTermMeta, createElement, formatDate, updatePageMeta, createShareButtons } from '../utils.js';
+import { getTermMeta, createElement, formatDate, updatePageMeta, createShareButtons, createLegislatorImg } from '../utils.js';
 import { createTabs } from '../components/tabs.js';
 import { openShareCardModal } from '../components/share-card.js';
 import { createBillItem } from '../components/bill-item.js';
@@ -76,12 +76,11 @@ function renderProfile(container, leg, term) {
 
   // Photo Frame
   const photoFrame = createElement('div', { className: 'dossier-photo-frame' }, [
-    createElement('img', {
-      src: leg.picUrl || fallbackImg,
+    createLegislatorImg({
+      picUrl: leg.picUrl,
+      sex: leg.sex,
       alt: `${leg.name} 委員存檔照片`,
-      onerror: function () {
-        if (this.src !== fallbackImg) this.src = fallbackImg;
-      }
+      width: 400
     })
   ]);
   mainContent.appendChild(photoFrame);

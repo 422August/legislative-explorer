@@ -1,5 +1,5 @@
 // js/components/share-card.js
-import { createElement } from '../utils.js';
+import { createElement, getOptimizedImageUrl } from '../utils.js';
 import { showToast } from './toast.js';
 
 const SITE_DOMAIN = 'legislative.august0422.com';
@@ -81,9 +81,17 @@ async function tryLoadPortrait(url) {
   if (url.startsWith('/')) {
     return loadImage(url, false);
   }
+  // 1. Try fast CDN-resized WebP (with CORS headers)
+  const optimized = getOptimizedImageUrl(url, 400);
+  if (optimized && optimized !== url) {
+    const viaCdn = await loadImage(optimized, true);
+    if (viaCdn) return viaCdn;
+  }
+  // 2. Fallback to same-origin Vercel CORS proxy
   const proxied = `/api/image-proxy?url=${encodeURIComponent(url)}`;
   const viaProxy = await loadImage(proxied, true);
   if (viaProxy) return viaProxy;
+  // 3. Direct CORS attempt
   return loadImage(url, true);
 }
 

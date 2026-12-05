@@ -1,26 +1,18 @@
 // js/components/legislator-card.js
-import { createElement } from '../utils.js';
+import { createElement, createLegislatorImg } from '../utils.js';
 
 export function createLegislatorCard(leg) {
-  const fallbackImg = leg.sex === '女'
-    ? '/static/images/placeholder-female.svg'
-    : '/static/images/placeholder-male.svg';
-
   const card = createElement('a', {
     href: `/term/${leg.term}/legislator/${encodeURIComponent(leg.name)}`,
     className: 'roster-card'
   });
 
-  // Photo Box
-  const imgEl = createElement('img', {
-    src: leg.picUrl || fallbackImg,
+  // Photo Box (uses CDN-resized WebP + 2-step fallback)
+  const imgEl = createLegislatorImg({
+    picUrl: leg.picUrl,
+    sex: leg.sex,
     alt: `${leg.name} 委員肖像`,
-    loading: 'lazy',
-    onerror: function () {
-      if (this.src !== fallbackImg) {
-        this.src = fallbackImg;
-      }
-    }
+    width: 240
   });
 
   const photoBox = createElement('div', { className: 'roster-card-photo' }, [imgEl]);
