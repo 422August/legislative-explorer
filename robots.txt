@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://legislative.august0422.com/sitemap.xml
