@@ -1,7 +1,10 @@
 // js/pages/bill-detail.js
 import { api } from '../api.js';
-import { getTermMeta, createElement, formatDate, getAttachmentInfo, normalizeAttachmentUrl, updatePageMeta } from '../utils.js';
+import { getTermMeta, createElement, formatDate, getAttachmentInfo, normalizeAttachmentUrl, updatePageMeta, createShareButtons } from '../utils.js';
 import { showToast } from '../components/toast.js';
+import { openShareCardModal } from '../components/share-card.js';
+import { showToast } from '../components/toast.js';
+import { openShareCardModal } from '../components/share-card.js';
 
 export async function renderBillDetail({ term, billNo }) {
   const t = parseInt(term, 10);
@@ -205,6 +208,32 @@ async function renderBillContent(container, bill, term, billNo) {
   table.appendChild(tbody);
   sheet.appendChild(table);
   container.appendChild(sheet);
+
+  // Share & Citation Bar
+  const proposerText = Array.isArray(proposers) && proposers.length > 0
+    ? proposers.slice(0, 4).join('、') + (proposers.length > 4 ? ` 等 ${proposers.length} 人` : '')
+    : (bill['提案人:str'] || '立法院委員提案');
+
+  const shareActions = createElement('div', {
+    style: 'margin: var(--space-4) 0; display: flex; gap: 8px; flex-wrap: wrap; align-items: center;'
+  }, createShareButtons({
+    citationLabel: `〈${billName}（${billNo}，第 ${term} 屆）〉`,
+    showToast,
+    onOpenShareCard: () => openShareCardModal({
+      type: 'bill',
+      badge: `第 ${term} 屆法律議案 ｜ ${billStatus}`,
+      title: billName,
+      fileName: `議案-${billNo}`,
+      shareText: `${billName}（${billNo}）`,
+      rows: [
+        { label: '議案編號', value: billNo },
+        { label: '最新進度', value: dateStr || '-' },
+        { label: '提案人', value: proposerText },
+        { label: '連署人數', value: Array.isArray(cosigners) && cosigners.length > 0 ? `${cosigners.length} 位委員連署` : '' }
+      ]
+    })
+  }));
+  container.appendChild(shareActions);
 
   // Full Text Viewer
   const docContainer = createElement('div', {

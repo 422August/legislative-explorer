@@ -1,7 +1,8 @@
 // js/pages/legislator-detail.js
 import { api } from '../api.js';
-import { getTermMeta, createElement, formatDate, updatePageMeta } from '../utils.js';
+import { getTermMeta, createElement, formatDate, updatePageMeta, createShareButtons } from '../utils.js';
 import { createTabs } from '../components/tabs.js';
+import { openShareCardModal } from '../components/share-card.js';
 import { createBillItem } from '../components/bill-item.js';
 import { createMeetingItem } from '../components/meeting-item.js';
 import { createSkeletonList } from '../components/skeleton.js';
@@ -172,8 +173,40 @@ function renderProfile(container, leg, term) {
 
   container.appendChild(dossier);
 
-  // If Term 1: Show historical archive notice
+  const openLegShareCard = () => {
+    const area = leg.areaName || (term === 1 ? '第一屆代表' : '全國不分區及僑居國外國民');
+    const committees = Array.isArray(leg.committee) && leg.committee.length > 0
+      ? leg.committee[leg.committee.length - 1]
+      : (typeof leg.committee === 'string' ? leg.committee : '');
+    const edu = Array.isArray(leg.degree) && leg.degree.length > 0 ? leg.degree[0] : '';
+
+    openShareCardModal({
+      type: 'legislator',
+      badge: `第 ${term} 屆立法委員 ｜ ${leg.party || '無黨籍'}`,
+      title: leg.name,
+      subtitle: leg.ename || `中華民國立法院第 ${term} 屆`,
+      imageUrl: leg.picUrl || fallbackImg,
+      fileName: `第${term}屆-${leg.name}`,
+      shareText: `${leg.name}（第 ${term} 屆立法委員｜${leg.party || '無黨籍'}）`,
+      rows: [
+        { label: '選區代表', value: area },
+        { label: '在任狀態', value: leg.hasLeft ? '已離職' : '現任在職' },
+        { label: '委員會', value: committees || '立法院歷屆委員' },
+        { label: '學歷摘要', value: edu }
+      ]
+    });
+  };
+
+  // If Term 1: Provide share/citation actions and return
   if (term === 1) {
+    const term1Actions = createElement('div', {
+      style: 'margin-top: var(--space-4); display: flex; gap: 8px; flex-wrap: wrap; align-items: center;'
+    }, createShareButtons({
+      citationLabel: `〈${leg.name}（第 ${term} 屆立法委員）〉`,
+      showToast,
+      onOpenShareCard: openLegShareCard
+    }));
+    container.appendChild(term1Actions);
     return;
   }
 
@@ -195,6 +228,11 @@ function renderProfile(container, leg, term) {
       href: `/term/${term}/meetings`,
       className: 'btn btn-sm',
       text: `第 ${term} 屆會議`
+    }),
+    ...createShareButtons({
+      citationLabel: `〈${leg.name}（第 ${term} 屆立法委員）〉`,
+      showToast,
+      onOpenShareCard: openLegShareCard
     })
   ]);
   container.appendChild(profileActions);

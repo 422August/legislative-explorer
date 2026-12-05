@@ -1,5 +1,21 @@
 {
+  "functions": {
+    "api/render.js": {
+      "includeFiles": "index.html"
+    }
+  },
   "rewrites": [
+    {
+      "source": "/((?!css/|js/|static/|api/|sitemap\\.xml|robots\\.txt|favicon\\.ico).*)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(bot|crawl|spider|slurp|facebookexternalhit|facebot|line|whatsapp|discord|slack|telegram|applebot|threads).*"
+        }
+      ],
+      "destination": "/api/render?path=/$1"
+    },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "headers": [

@@ -1,6 +1,8 @@
-import { createElement, extractCommitteeMembers, getPartyInfo, formatDate, updatePageMeta } from '../utils.js';
+import { createElement, extractCommitteeMembers, getPartyInfo, formatDate, updatePageMeta, createShareButtons } from '../utils.js';
 import { api } from '../api.js';
 import { createTabs } from '../components/tabs.js';
+import { openShareCardModal } from '../components/share-card.js';
+import { showToast } from '../components/toast.js';
 import { COMMITTEES_CURRENT, COMMITTEES_SPECIAL, COMMITTEES_HISTORICAL, getCurrentTerm } from '../constants.js';
 
 export async function renderCommitteeDetail({ term, committeeKey = '' } = {}) {
@@ -68,6 +70,29 @@ export async function renderCommitteeDetail({ term, committeeKey = '' } = {}) {
   }
 
   const allMembers = extractCommitteeMembers(legislators, committeeName);
+  const convenors = allMembers.filter(m => m.isConvenor).map(m => m.legislator.name);
+
+  // Share & Citation Bar
+  const shareActions = createElement('div', {
+    style: 'margin: var(--space-3) 0 var(--space-4); display: flex; gap: 8px; flex-wrap: wrap; align-items: center;'
+  }, createShareButtons({
+    citationLabel: `〈第 ${currentTerm} 屆${committeeName}〉`,
+    showToast,
+    onOpenShareCard: () => openShareCardModal({
+      type: 'committee',
+      badge: `第 ${currentTerm} 屆${committeeMeta.category === 'special' ? '特種委員會' : '常設委員會'}`,
+      title: committeeName,
+      subtitle: committeeMeta.desc,
+      fileName: `第${currentTerm}屆-${committeeName}`,
+      shareText: `立法院第 ${currentTerm} 屆${committeeName}`,
+      rows: [
+        { label: '委員人數', value: allMembers.length > 0 ? `${allMembers.length} 位委員` : '依院會分組名單' },
+        { label: '召集委員', value: convenors.length > 0 ? convenors.join('、') : '' },
+        { label: '收錄屆別', value: `中華民國立法院第 ${currentTerm} 屆` }
+      ]
+    })
+  }));
+  root.appendChild(shareActions);
 
   // 4. 定義與建立 Tab 分頁
   let activeTab = 'members'; // 'members' | 'bills' | 'meets'

@@ -380,3 +380,44 @@ export function updatePageMeta({ title, description, path, robots } = {}) {
   }
 }
 
+/**
+ * Create share link & citation copy buttons for detail pages.
+ */
+export function createShareButtons({ citationLabel, showToast, onOpenShareCard }) {
+  async function copyText(text, successMsg) {
+    try {
+      await navigator.clipboard.writeText(text);
+      if (showToast) showToast(successMsg, 'success');
+    } catch {
+      if (showToast) showToast('瀏覽器不支援自動複製，請手動複製網址', 'error');
+    }
+  }
+
+  const buttons = [];
+  if (onOpenShareCard) {
+    buttons.push(createElement('button', {
+      type: 'button',
+      className: 'btn btn-primary btn-sm',
+      text: '生成分享字卡',
+      onclick: onOpenShareCard
+    }));
+  }
+
+  buttons.push(
+    createElement('button', {
+      type: 'button',
+      className: 'btn btn-sm',
+      text: '複製分享連結',
+      onclick: () => copyText(window.location.href, '已複製頁面連結')
+    }),
+    createElement('button', {
+      type: 'button',
+      className: 'btn btn-sm',
+      text: '複製引用格式',
+      onclick: () => copyText(`${citationLabel}，${SITE_SHORT_NAME}，${window.location.href}`, '已複製引用格式')
+    })
+  );
+
+  return buttons;
+}
+
