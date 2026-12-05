@@ -173,6 +173,9 @@ function renderProfile(container, leg, term) {
 
   container.appendChild(dossier);
 
+  let cachedPropose = null;
+  let cachedCosign = null;
+
   const openLegShareCard = () => {
     const area = leg.areaName || (term === 1 ? '第一屆代表' : '全國不分區及僑居國外國民');
     const committees = Array.isArray(leg.committee) && leg.committee.length > 0
@@ -191,16 +194,18 @@ function renderProfile(container, leg, term) {
         (leg.experience || []).slice(0, 2).forEach(e => highlights.push({ tag: '經歷', text: e }));
       } else {
         const [propRes, cosignRes] = await Promise.allSettled([
-          api.getLegislatorProposeBills(term, leg.name, 1, 3),
-          api.getLegislatorCosignBills(term, leg.name, 1, 3)
+          cachedPropose ? Promise.resolve(cachedPropose) : api.getLegislatorProposeBills(term, leg.name, 1, 3),
+          cachedCosign ? Promise.resolve(cachedCosign) : api.getLegislatorCosignBills(term, leg.name, 1, 3)
         ]);
         if (propRes.status === 'fulfilled' && propRes.value) {
+          cachedPropose = propRes.value;
           proposeTotal = `${propRes.value.total ?? 0} 案`;
           (propRes.value.bills || []).slice(0, 2).forEach(b => {
             highlights.push({ tag: '主提', text: b['議案名稱'] || b.billName || b['議案編號'] });
           });
         }
         if (cosignRes.status === 'fulfilled' && cosignRes.value) {
+          cachedCosign = cosignRes.value;
           cosignTotal = `${cosignRes.value.total ?? 0} 案`;
           (cosignRes.value.bills || []).slice(0, 2).forEach(b => {
             highlights.push({ tag: '連署', text: b['議案名稱'] || b.billName || b['議案編號'] });
@@ -309,10 +314,12 @@ function renderProfile(container, leg, term) {
     try {
       if (tabId === 'propose') {
         const data = await api.getLegislatorProposeBills(term, leg.name, page);
+        if (page === 1) cachedPropose = data;
         tabs.setCount('propose', data.total);
         renderBillsTab(data, page, 'propose');
       } else if (tabId === 'cosign') {
         const data = await api.getLegislatorCosignBills(term, leg.name, page);
+        if (page === 1) cachedCosign = data;
         tabs.setCount('cosign', data.total);
         renderBillsTab(data, page, 'cosign');
       } else if (tabId === 'meets') {
