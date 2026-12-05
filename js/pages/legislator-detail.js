@@ -32,26 +32,28 @@ export async function renderLegislatorDetail({ term, name }) {
   ]);
   container.appendChild(breadcrumb);
 
-  // Loading skeleton
+  // Loading skeleton (rendered immediately while fetching)
   const placeholder = createElement('div', { className: 'skeleton-card', style: 'height: 240px; margin-bottom: 20px;' });
   container.appendChild(placeholder);
 
-  try {
-    const legislator = await api.getLegislatorDetail(t, legName);
-    placeholder.remove();
-    renderProfile(container, legislator, t);
-  } catch (err) {
-    console.error(err);
-    placeholder.remove();
-    showToast(`載入委員檔案失敗：${err.message}`, 'error');
-    container.appendChild(createElement('div', { className: 'empty-state' }, [
-      createElement('div', { className: 'empty-title', text: '查無該委員之基本資料檔案' }),
-      createElement('div', { className: 'empty-desc', text: err.message }),
-      createElement('div', { style: 'margin-top: 12px;' }, [
-        createElement('a', { href: `/term/${t}`, className: 'btn btn-primary btn-sm', text: `返回 ${meta.name} 名冊` })
-      ])
-    ]));
-  }
+  (async () => {
+    try {
+      const legislator = await api.getLegislatorDetail(t, legName);
+      placeholder.remove();
+      renderProfile(container, legislator, t);
+    } catch (err) {
+      console.error(err);
+      placeholder.remove();
+      showToast(`載入委員檔案失敗：${err.message}`, 'error');
+      container.appendChild(createElement('div', { className: 'empty-state' }, [
+        createElement('div', { className: 'empty-title', text: '查無該委員之基本資料檔案' }),
+        createElement('div', { className: 'empty-desc', text: err.message }),
+        createElement('div', { style: 'margin-top: 12px;' }, [
+          createElement('a', { href: `/term/${t}`, className: 'btn btn-primary btn-sm', text: `返回 ${meta.name} 名冊` })
+        ])
+      ]));
+    }
+  })();
 
   return container;
 }

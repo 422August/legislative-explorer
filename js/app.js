@@ -8,7 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const router = new Router(appRoot);
   router.init();
 
-  // 背景非同步滾動探測最新屆次 (若立法院已上線新一屆次則自動擴充)
+  // 背景非同步滾動探測最新屆次 (24小時內不重複探測)
   api.detectLatestTerm().then(latest => {
     const curNav = document.getElementById('nav-current-term');
     if (curNav) {
@@ -16,6 +16,12 @@ document.addEventListener('DOMContentLoaded', () => {
       curNav.setAttribute('href', `/term/${latest}`);
     }
   }).catch(() => {});
+
+  // 瀏覽器閒置時預先載入現任屆次立委名冊，讓點擊名冊與委員會瞬間開啟
+  const schedulePrefetch = window.requestIdleCallback || ((cb) => setTimeout(cb, 800));
+  schedulePrefetch(() => {
+    api.getTermLegislators(getCurrentTerm()).catch(() => {});
+  });
 
   // Dark Mode Toggle
   const themeToggleBtn = document.getElementById('theme-toggle');

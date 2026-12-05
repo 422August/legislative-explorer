@@ -3,12 +3,28 @@ import { cache } from './cache.js';
 import { normalizeLegislator } from './utils.js';
 
 class ApiClient {
+  constructor() {
+    this.inFlight = new Map();
+  }
+
   async detectLatestTerm() {
+    const CHECK_KEY = 'ly_latest_term_checked_at';
+    try {
+      const lastChecked = parseInt(localStorage.getItem(CHECK_KEY) || '0', 10);
+      if (Date.now() - lastChecked < 86400000) {
+        return getCurrentTerm();
+      }
+      localStorage.setItem(CHECK_KEY, String(Date.now()));
+    } catch {}
+
     try {
       const current = getCurrentTerm();
       const nextTerm = current + 1;
       const url = `${API_BASE_URL}/legislators?%E5%B1%86=${nextTerm}&limit=1`;
-      const resp = await fetch(url);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 3000);
+      const resp = await fetch(url, { signal: controller.signal });
+      clearTimeout(timer);
       if (resp.ok) {
         const data = await resp.json();
         if ((data.total && data.total > 0) || (data.legislators && data.legislators.length > 0)) {
@@ -21,27 +37,45 @@ class ApiClient {
     }
     return getCurrentTerm();
   }
+
   async fetchWithRetry(url, options = {}, maxRetries = 2) {
-    for (let attempt = 0; attempt <= maxRetries; attempt++) {
-      try {
-        const resp = await fetch(url, options);
-        if (resp.status === 429) {
-          // Rate limited
-          await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempt)));
-          continue;
-        }
-        if (!resp.ok) {
-          throw new Error(`HTTP ${resp.status} ${resp.statusText}`);
-        }
-        return await resp.json();
-      } catch (err) {
-        if (attempt === maxRetries) {
-          console.error(`[API] Failed to fetch ${url}:`, err);
-          throw err;
-        }
-        await new Promise(r => setTimeout(r, 600 * (attempt + 1)));
+    if (!options.method || options.method === 'GET') {
+      if (this.inFlight.has(url)) {
+        return this.inFlight.get(url);
       }
     }
+
+    const run = (async () => {
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 8000);
+        try {
+          const resp = await fetch(url, { ...options, signal: controller.signal });
+          clearTimeout(timer);
+          if (resp.status === 429) {
+            await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempt)));
+            continue;
+          }
+          if (!resp.ok) {
+            throw new Error(`HTTP ${resp.status} ${resp.statusText}`);
+          }
+          return await resp.json();
+        } catch (err) {
+          clearTimeout(timer);
+          if (attempt === maxRetries) {
+            console.error(`[API] Failed to fetch ${url}:`, err);
+            throw err;
+          }
+          await new Promise(r => setTimeout(r, 500 * (attempt + 1)));
+        }
+      }
+    })();
+
+    if (!options.method || options.method === 'GET') {
+      this.inFlight.set(url, run);
+      run.finally(() => this.inFlight.delete(url));
+    }
+    return run;
   }
 
   async getTermLegislators(term) {
@@ -50,27 +84,38 @@ class ApiClient {
     const cached = await cache.get('legislators', cacheKey);
     if (cached) return cached;
 
-    let rawList = [];
-    if (t === 1) {
-      // Load static JSON for Term 1
-      try {
-        const resp = await fetch('/static/data/term-01-legislators.json');
-        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-        rawList = await resp.json();
-      } catch (err) {
-        console.error('[API] Error loading Term 1 static file:', err);
-        throw new Error('無法載入第 1 屆立法委員靜態資料');
-      }
-    } else {
-      // Load from v2.ly.govapi.tw (limit=300 covers all legislators in any term)
-      const url = `${API_BASE_URL}/legislators?%E5%B1%86=${t}&limit=300`;
-      const data = await this.fetchWithRetry(url);
-      rawList = data.legislators || [];
+    if (this.inFlight.has(cacheKey)) {
+      return this.inFlight.get(cacheKey);
     }
 
-    const normalized = rawList.map(item => normalizeLegislator(item, t));
-    await cache.set('legislators', cacheKey, normalized, DEFAULT_TTL.LEGISLATORS);
-    return normalized;
+    const loadPromise = (async () => {
+      let rawList = [];
+      if (t === 1) {
+        try {
+          const resp = await fetch('/static/data/term-01-legislators.json');
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          rawList = await resp.json();
+        } catch (err) {
+          console.error('[API] Error loading Term 1 static file:', err);
+          throw new Error('無法載入第 1 屆立法委員靜態資料');
+        }
+      } else {
+        const url = `${API_BASE_URL}/legislators?%E5%B1%86=${t}&limit=300`;
+        const data = await this.fetchWithRetry(url);
+        rawList = data.legislators || [];
+      }
+
+      const normalized = rawList.map(item => normalizeLegislator(item, t));
+      await cache.set('legislators', cacheKey, normalized, DEFAULT_TTL.LEGISLATORS);
+      return normalized;
+    })();
+
+    this.inFlight.set(cacheKey, loadPromise);
+    try {
+      return await loadPromise;
+    } finally {
+      this.inFlight.delete(cacheKey);
+    }
   }
 
   async getLegislatorDetail(term, name) {
@@ -79,7 +124,17 @@ class ApiClient {
     const cached = await cache.get('legislator-detail', cacheKey);
     if (cached) return cached;
 
-    // For Term 1, get from term legislators list
+    // Fast path: check if term legislators list is already cached (0ms!)
+    const cachedList = await cache.get('legislators', `term-${t}`);
+    if (cachedList) {
+      const found = cachedList.find(l => l.name === name);
+      if (found) {
+        await cache.set('legislator-detail', cacheKey, found, DEFAULT_TTL.LEGISLATOR_DETAIL);
+        return found;
+      }
+    }
+
+    // For Term 1, load from term legislators list
     if (t === 1) {
       const all = await this.getTermLegislators(1);
       const found = all.find(l => l.name === name);
@@ -99,7 +154,6 @@ class ApiClient {
       await cache.set('legislator-detail', cacheKey, normalized, DEFAULT_TTL.LEGISLATOR_DETAIL);
       return normalized;
     } catch {
-      // Fallback: search within the term legislators list
       const all = await this.getTermLegislators(t);
       const found = all.find(l => l.name === name);
       if (found) {
