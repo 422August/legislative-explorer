@@ -397,8 +397,8 @@ export function createShareButtons({ citationLabel, showToast, onOpenShareCard }
   if (onOpenShareCard) {
     buttons.push(createElement('button', {
       type: 'button',
-      className: 'btn btn-primary btn-sm',
-      text: '生成分享字卡',
+      className: 'btn-share-featured',
+      html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg><span>生成並分享圖鑑字卡</span>',
       onclick: onOpenShareCard
     }));
   }

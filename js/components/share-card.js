@@ -5,33 +5,31 @@ import { showToast } from './toast.js';
 const SITE_DOMAIN = 'legislative.august0422.com';
 const SITE_URL = `https://${SITE_DOMAIN}`;
 const CARD_WIDTH = 1200;
-const CARD_HEIGHT = 630;
+const CARD_HEIGHT = 720;
 const FONT_SANS = '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif';
 const FONT_MONO = '"JetBrains Mono", "SFMono-Regular", Consolas, monospace';
 
 const TYPE_THEMES = {
-  legislator: { label: '立法委員檔案', accent: '#d69e2e', bgTop: '#1a365d', bgBottom: '#102442' },
-  bill: { label: '法律議案紀錄', accent: '#38bdf8', bgTop: '#162d4c', bgBottom: '#0f1f36' },
-  committee: { label: '立法院委員會', accent: '#34d399', bgTop: '#153243', bgBottom: '#0d212e' }
+  legislator: { label: '立法委員檔案', accent: '#d69e2e', bgTop: '#162d4e', bgBottom: '#0b192e' },
+  bill: { label: '法律議案紀錄', accent: '#38bdf8', bgTop: '#142b47', bgBottom: '#0a1728' },
+  committee: { label: '立法院委員會', accent: '#34d399', bgTop: '#122e3d', bgBottom: '#091b25' }
 };
 
 function drawRoundedRect(ctx, x, y, w, h, r) {
+  const radius = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.lineTo(x + w - r, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-  ctx.lineTo(x + w, y + h - r);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-  ctx.lineTo(x + r, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-  ctx.lineTo(x, y + r);
-  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.moveTo(x + radius, y);
+  ctx.lineTo(x + w - radius, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+  ctx.lineTo(x + w, y + h - radius);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+  ctx.lineTo(x + radius, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+  ctx.lineTo(x, y + radius);
+  ctx.quadraticCurveTo(x, y, x + radius, y);
   ctx.closePath();
 }
 
-/**
- * Wrap CJK + Latin text to fit maxWidth, returning up to maxLines lines.
- */
 function wrapText(ctx, text, maxWidth, maxLines) {
   const clean = String(text || '').replace(/\s+/g, ' ').trim();
   if (!clean) return [];
@@ -56,14 +54,12 @@ function wrapText(ctx, text, maxWidth, maxLines) {
   return lines;
 }
 
-function tryLoadCorsImage(url) {
+function loadImage(src, useCors) {
   return new Promise((resolve) => {
-    if (!url || url.startsWith('/static/')) {
-      if (!url) return resolve(null);
-    }
+    if (!src) return resolve(null);
     const img = new Image();
-    img.crossOrigin = 'anonymous';
-    const timer = setTimeout(() => resolve(null), 2500);
+    if (useCors) img.crossOrigin = 'anonymous';
+    const timer = setTimeout(() => resolve(null), 3500);
     img.onload = () => {
       clearTimeout(timer);
       resolve(img);
@@ -72,69 +68,409 @@ function tryLoadCorsImage(url) {
       clearTimeout(timer);
       resolve(null);
     };
-    img.src = url;
+    img.src = src;
   });
 }
 
-function drawParliamentEmblem(ctx, cx, cy, accent) {
-  drawRoundedRect(ctx, cx - 72, cy - 72, 144, 144, 24);
+async function tryLoadPortrait(url) {
+  if (!url) return null;
+  if (url.startsWith('/')) {
+    return loadImage(url, false);
+  }
+  // Use same-origin CORS proxy on Vercel first so canvas remains untainted for PNG export
+  const proxied = `/api/image-proxy?url=${encodeURIComponent(url)}`;
+  const viaProxy = await loadImage(proxied, true);
+  if (viaProxy) return viaProxy;
+
+  // Fallback for local dev without /api/
+  return loadImage(url, true);
+}
+
+function drawParliamentEmblem(ctx, cx, cy, size, accent) {
+  const half = size / 2;
+  drawRoundedRect(ctx, cx - half, cy - half, size, size, 18);
   ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
   ctx.fill();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  // Pediment
+  const s = size / 144;
   ctx.beginPath();
-  ctx.moveTo(cx, cy - 42);
-  ctx.lineTo(cx + 46, cy - 14);
-  ctx.lineTo(cx - 46, cy - 14);
+  ctx.moveTo(cx, cy - 42 * s);
+  ctx.lineTo(cx + 46 * s, cy - 14 * s);
+  ctx.lineTo(cx - 46 * s, cy - 14 * s);
   ctx.closePath();
   ctx.fillStyle = '#e2e8f0';
   ctx.fill();
 
-  // Accent bar
   ctx.fillStyle = accent;
-  ctx.fillRect(cx - 34, cy - 23, 68, 4);
+  ctx.fillRect(cx - 34 * s, cy - 23 * s, 68 * s, 4 * s);
 
-  // Entablature
   ctx.fillStyle = '#cbd5e1';
-  ctx.fillRect(cx - 46, cy - 10, 92, 7);
+  ctx.fillRect(cx - 46 * s, cy - 10 * s, 92 * s, 7 * s);
 
-  // Columns
   ctx.fillStyle = '#f8fafc';
   for (const dx of [-34, -6, 22]) {
-    ctx.fillRect(cx + dx, cy + 2, 12, 34);
+    ctx.fillRect(cx + dx * s, cy + 2 * s, 12 * s, 34 * s);
   }
 
-  // Base
   ctx.fillStyle = '#cbd5e1';
-  ctx.fillRect(cx - 48, cy + 40, 96, 8);
+  ctx.fillRect(cx - 48 * s, cy + 40 * s, 96 * s, 8 * s);
 }
 
-function drawInfoRows(ctx, rows, startX, startY, maxWidth, accent) {
-  let y = startY;
-  const labelWidth = 130;
-  for (const row of rows) {
-    if (!row || !row.value) continue;
-    ctx.font = `600 22px ${FONT_SANS}`;
-    ctx.fillStyle = accent;
-    ctx.fillText(row.label, startX, y);
-
-    ctx.font = `400 24px ${FONT_SANS}`;
-    ctx.fillStyle = '#e2e8f0';
-    const wrapped = wrapText(ctx, row.value, maxWidth - labelWidth, 1);
-    ctx.fillText(wrapped[0] || '-', startX + labelWidth, y);
-    y += 44;
+function drawChip(ctx, x, y, text, bgColor, textColor, borderColor, fontSpec) {
+  ctx.font = fontSpec || `600 19px ${FONT_SANS}`;
+  const w = ctx.measureText(text).width + 24;
+  const h = 34;
+  drawRoundedRect(ctx, x, y, w, h, 7);
+  ctx.fillStyle = bgColor;
+  ctx.fill();
+  if (borderColor) {
+    ctx.strokeStyle = borderColor;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
   }
-  return y;
+  ctx.fillStyle = textColor;
+  ctx.fillText(text, x + 12, y + 24);
+  return w;
+}
+
+function drawStatBox(ctx, x, y, w, h, label, value, accent) {
+  drawRoundedRect(ctx, x, y, w, h, 10);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  ctx.font = `600 17px ${FONT_SANS}`;
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillText(label, x + 16, y + 26);
+
+  ctx.font = `800 28px ${FONT_MONO}`;
+  ctx.fillStyle = accent;
+  const valStr = String(value);
+  const clipped = wrapText(ctx, valStr, w - 32, 1)[0] || valStr;
+  ctx.fillText(clipped, x + 16, y + 60);
+}
+
+function drawLegislatorBody(ctx, config, portrait, theme, padX) {
+  const cardX = padX;
+  const cardY = 120;
+  const cardW = CARD_WIDTH - padX * 2;
+  const cardH = 475;
+
+  // Inner dossier panel
+  drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 16);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Left column: Portrait
+  const photoX = cardX + 28;
+  const photoY = cardY + 28;
+  const photoW = 220;
+  const photoH = 285;
+
+  if (portrait) {
+    ctx.save();
+    drawRoundedRect(ctx, photoX, photoY, photoW, photoH, 12);
+    ctx.clip();
+    const scale = Math.max(photoW / portrait.width, photoH / portrait.height);
+    const dw = portrait.width * scale;
+    const dh = portrait.height * scale;
+    ctx.drawImage(portrait, photoX + (photoW - dw) / 2, photoY + (photoH - dh) / 2, dw, dh);
+    ctx.restore();
+
+    drawRoundedRect(ctx, photoX, photoY, photoW, photoH, 12);
+    ctx.strokeStyle = theme.accent;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  } else {
+    drawParliamentEmblem(ctx, photoX + photoW / 2, photoY + photoH / 2, 180, theme.accent);
+  }
+
+  // Party & Status badge under portrait
+  drawRoundedRect(ctx, photoX, photoY + photoH + 16, photoW, 42, 8);
+  ctx.fillStyle = 'rgba(214, 158, 46, 0.16)';
+  ctx.fill();
+  ctx.strokeStyle = theme.accent;
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  ctx.font = `700 20px ${FONT_SANS}`;
+  ctx.fillStyle = theme.accent;
+  const partyText = wrapText(ctx, config.party || '無黨籍', photoW - 20, 1)[0] || '無黨籍';
+  const pw = ctx.measureText(partyText).width;
+  ctx.fillText(partyText, photoX + (photoW - pw) / 2, photoY + photoH + 44);
+
+  ctx.font = `500 17px ${FONT_SANS}`;
+  ctx.fillStyle = '#cbd5e1';
+  const statusStr = config.statusText || '';
+  if (statusStr) {
+    const sw = ctx.measureText(statusStr).width;
+    ctx.fillText(statusStr, photoX + (photoW - sw) / 2, photoY + photoH + 84);
+  }
+
+  // Right column: Info + Stats + Recent Bills
+  const rightX = photoX + photoW + 34;
+  const rightW = cardX + cardW - rightX - 28;
+
+  ctx.font = `800 54px ${FONT_SANS}`;
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillText(config.title || '', rightX, cardY + 72);
+
+  let nextY = cardY + 104;
+  if (config.subtitle) {
+    ctx.font = `500 20px ${FONT_MONO}`;
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText(config.subtitle, rightX, nextY);
+    nextY += 30;
+  } else {
+    nextY += 10;
+  }
+
+  // Area & Committee meta line
+  ctx.font = `500 20px ${FONT_SANS}`;
+  ctx.fillStyle = '#e2e8f0';
+  const metaLine = [config.area, config.committee].filter(Boolean).join('  ｜  ');
+  const wrappedMeta = wrapText(ctx, metaLine, rightW, 1)[0];
+  if (wrappedMeta) {
+    ctx.fillText(wrappedMeta, rightX, nextY);
+    nextY += 22;
+  }
+
+  // 3 KPI Stat Boxes
+  const stats = config.stats || [];
+  if (stats.length > 0) {
+    const gap = 14;
+    const boxW = Math.floor((rightW - gap * (stats.length - 1)) / stats.length);
+    stats.forEach((st, idx) => {
+      drawStatBox(ctx, rightX + idx * (boxW + gap), nextY + 8, boxW, 74, st.label, st.value, theme.accent);
+    });
+    nextY += 98;
+  }
+
+  // Recent Proposals & Cosigns (or Term 1 Bio)
+  const highlights = config.highlights || [];
+  const boxH = cardY + cardH - nextY - 22;
+  if (highlights.length > 0 && boxH >= 90) {
+    drawRoundedRect(ctx, rightX, nextY, rightW, boxH, 10);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.font = `700 18px ${FONT_SANS}`;
+    ctx.fillStyle = theme.accent;
+    ctx.fillText(config.highlightsTitle || '近期主提案與連署紀錄', rightX + 16, nextY + 30);
+
+    let hy = nextY + 62;
+    for (const item of highlights.slice(0, 4)) {
+      if (hy > nextY + boxH - 12) break;
+      const badgeLabel = item.tag || '提案';
+      const isMain = badgeLabel === '主提';
+      const bw = drawChip(
+        ctx,
+        rightX + 16,
+        hy - 23,
+        badgeLabel,
+        isMain ? 'rgba(214, 158, 46, 0.22)' : 'rgba(56, 189, 248, 0.18)',
+        isMain ? '#f6e05e' : '#7dd3fc',
+        null,
+        `700 15px ${FONT_SANS}`
+      );
+      ctx.font = `400 19px ${FONT_SANS}`;
+      ctx.fillStyle = '#e2e8f0';
+      const text = wrapText(ctx, item.text, rightW - bw - 48, 1)[0] || '';
+      ctx.fillText(text, rightX + 26 + bw, hy);
+      hy += 38;
+    }
+  }
+}
+
+function drawBillBody(ctx, config, theme, padX) {
+  const cardX = padX;
+  const cardY = 120;
+  const cardW = CARD_WIDTH - padX * 2;
+  const cardH = 475;
+
+  drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 16);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  const innerX = cardX + 34;
+  const innerW = cardW - 68;
+
+  ctx.font = `700 40px ${FONT_SANS}`;
+  ctx.fillStyle = '#f8fafc';
+  const titleLines = wrapText(ctx, config.title || '', innerW, 3);
+  let y = cardY + 68;
+  for (const line of titleLines) {
+    ctx.fillText(line, innerX, y);
+    y += 54;
+  }
+
+  // 4-column Metadata KPI Strip
+  const stats = config.stats || [];
+  if (stats.length > 0) {
+    const gap = 14;
+    const boxW = Math.floor((innerW - gap * (stats.length - 1)) / stats.length);
+    const statY = Math.max(y + 10, cardY + 215);
+    stats.forEach((st, idx) => {
+      drawStatBox(ctx, innerX + idx * (boxW + gap), statY, boxW, 76, st.label, st.value, theme.accent);
+    });
+    y = statY + 96;
+  }
+
+  // Proposers & Cosigners box
+  const panelH = cardY + cardH - y - 24;
+  if (panelH >= 90) {
+    drawRoundedRect(ctx, innerX, y, innerW, panelH, 10);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.font = `700 19px ${FONT_SANS}`;
+    ctx.fillStyle = theme.accent;
+    ctx.fillText('提案委員與連署資訊', innerX + 18, y + 32);
+
+    let cx = innerX + 18;
+    let cy = y + 48;
+    const proposers = config.proposers || [];
+    for (const p of proposers.slice(0, 10)) {
+      ctx.font = `600 18px ${FONT_SANS}`;
+      const estW = ctx.measureText(p).width + 24;
+      if (cx + estW > innerX + innerW - 18) {
+        cx = innerX + 18;
+        cy += 42;
+        if (cy > y + panelH - 40) break;
+      }
+      cx += drawChip(ctx, cx, cy, p, 'rgba(56, 189, 248, 0.16)', '#e0f2fe', 'rgba(56, 189, 248, 0.45)', `600 18px ${FONT_SANS}`) + 10;
+    }
+    if (proposers.length > 10) {
+      drawChip(ctx, cx, cy, `+${proposers.length - 10} 位`, 'rgba(255,255,255,0.08)', '#cbd5e1', null, `600 18px ${FONT_SANS}`);
+    }
+  }
+}
+
+function drawCommitteeBody(ctx, config, theme, padX) {
+  const cardX = padX;
+  const cardY = 120;
+  const cardW = CARD_WIDTH - padX * 2;
+  const cardH = 475;
+
+  drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 16);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  const innerX = cardX + 34;
+  const innerW = cardW - 68;
+  const emblemSize = 136;
+
+  drawParliamentEmblem(ctx, cardX + cardW - 34 - emblemSize / 2, cardY + 34 + emblemSize / 2, emblemSize, theme.accent);
+
+  const textW = innerW - emblemSize - 32;
+  ctx.font = `800 50px ${FONT_SANS}`;
+  ctx.fillStyle = '#f8fafc';
+  const titleLines = wrapText(ctx, config.title || '', textW, 2);
+  let y = cardY + 72;
+  for (const line of titleLines) {
+    ctx.fillText(line, innerX, y);
+    y += 62;
+  }
+
+  if (config.subtitle) {
+    ctx.font = `400 21px ${FONT_SANS}`;
+    ctx.fillStyle = '#cbd5e1';
+    for (const line of wrapText(ctx, config.subtitle, textW, 2)) {
+      ctx.fillText(line, innerX, y);
+      y += 32;
+    }
+  }
+
+  y = Math.max(y + 16, cardY + 195);
+
+  // Convenors & Member count
+  ctx.font = `700 20px ${FONT_SANS}`;
+  ctx.fillStyle = theme.accent;
+  ctx.fillText(`委員會人數：${config.memberCount || 0} 位`, innerX, y);
+
+  if (config.convenors && config.convenors.length > 0) {
+    ctx.fillText('召集委員：', innerX + 240, y);
+    let cx = innerX + 350;
+    for (const c of config.convenors.slice(0, 4)) {
+      cx += drawChip(ctx, cx, y - 24, c, 'rgba(52, 211, 153, 0.18)', '#d1fae5', 'rgba(52, 211, 153, 0.5)', `700 18px ${FONT_SANS}`) + 10;
+    }
+  }
+
+  // Party distribution bar chart
+  const partyStats = config.partyStats || [];
+  if (partyStats.length > 0) {
+    const barBoxY = y + 26;
+    const barBoxH = cardY + cardH - barBoxY - 24;
+    drawRoundedRect(ctx, innerX, barBoxY, innerW, barBoxH, 10);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.font = `700 19px ${FONT_SANS}`;
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillText('政黨席次分佈', innerX + 18, barBoxY + 32);
+
+    const total = partyStats.reduce((s, p) => s + p.count, 0) || 1;
+    const barX = innerX + 18;
+    const barY = barBoxY + 50;
+    const barW = innerW - 36;
+    const barH = 26;
+
+    ctx.save();
+    drawRoundedRect(ctx, barX, barY, barW, barH, 6);
+    ctx.clip();
+    let curX = barX;
+    for (const p of partyStats) {
+      const segW = (p.count / total) * barW;
+      ctx.fillStyle = p.color || '#64748b';
+      ctx.fillRect(curX, barY, segW + 1, barH);
+      curX += segW;
+    }
+    ctx.restore();
+
+    // Legend
+    let lx = barX;
+    let ly = barY + 54;
+    for (const p of partyStats.slice(0, 8)) {
+      const label = `${p.name} ${p.count}席`;
+      ctx.font = `500 18px ${FONT_SANS}`;
+      const itemW = ctx.measureText(label).width + 38;
+      if (lx + itemW > barX + barW) {
+        lx = barX;
+        ly += 30;
+      }
+      ctx.fillStyle = p.color || '#64748b';
+      ctx.fillRect(lx, ly - 14, 14, 14);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillText(label, lx + 22, ly);
+      lx += itemW;
+    }
+  }
 }
 
 /**
- * Render a 1200x630 share card onto a canvas element.
- * @param {Object} config
- * @param {'legislator'|'bill'|'committee'} config.type
- * @returns {Promise<HTMLCanvasElement>}
+ * Render a 1200x720 rich share card onto a canvas element.
  */
 export async function generateShareCardCanvas(config) {
   const theme = TYPE_THEMES[config.type] || TYPE_THEMES.legislator;
@@ -143,15 +479,21 @@ export async function generateShareCardCanvas(config) {
   canvas.height = CARD_HEIGHT;
   const ctx = canvas.getContext('2d');
 
-  // 1. Background gradient
+  // 1. Background gradient & glow
   const grad = ctx.createLinearGradient(0, 0, CARD_WIDTH, CARD_HEIGHT);
   grad.addColorStop(0, theme.bgTop);
   grad.addColorStop(1, theme.bgBottom);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
 
+  const glow = ctx.createRadialGradient(CARD_WIDTH * 0.85, CARD_HEIGHT * 0.15, 20, CARD_WIDTH * 0.85, CARD_HEIGHT * 0.15, 520);
+  glow.addColorStop(0, 'rgba(255, 255, 255, 0.08)');
+  glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
+
   // Subtle architectural grid
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.035)';
   ctx.lineWidth = 1;
   for (let x = 0; x <= CARD_WIDTH; x += 60) {
     ctx.beginPath();
@@ -171,135 +513,65 @@ export async function generateShareCardCanvas(config) {
   ctx.fillRect(0, 0, CARD_WIDTH, 10);
 
   // 2. Top Header: Category Tag (Left) + Website Brand Pill (Right)
-  const padX = 72;
-  ctx.font = `700 22px ${FONT_SANS}`;
+  const padX = 56;
+  ctx.font = `700 21px ${FONT_SANS}`;
   const tagText = config.badge || theme.label;
-  const tagW = Math.min(620, ctx.measureText(tagText).width + 44);
-  drawRoundedRect(ctx, padX, 54, tagW, 44, 8);
+  const tagW = Math.min(680, ctx.measureText(tagText).width + 40);
+  drawRoundedRect(ctx, padX, 44, tagW, 44, 8);
   ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
   ctx.fill();
   ctx.strokeStyle = theme.accent;
   ctx.lineWidth = 1.5;
   ctx.stroke();
   ctx.fillStyle = theme.accent;
-  ctx.fillText(tagText, padX + 22, 84);
+  ctx.fillText(tagText, padX + 20, 74);
 
-  // Brand badge on top right
   const brandText = 'LYDB 立委圖鑑';
-  ctx.font = `700 22px ${FONT_SANS}`;
+  ctx.font = `800 21px ${FONT_SANS}`;
   const brandW = ctx.measureText(brandText).width + 36;
-  drawRoundedRect(ctx, CARD_WIDTH - padX - brandW, 54, brandW, 44, 8);
+  drawRoundedRect(ctx, CARD_WIDTH - padX - brandW, 44, brandW, 44, 8);
   ctx.fillStyle = theme.accent;
   ctx.fill();
   ctx.fillStyle = '#0f172a';
-  ctx.fillText(brandText, CARD_WIDTH - padX - brandW + 18, 84);
+  ctx.fillText(brandText, CARD_WIDTH - padX - brandW + 18, 74);
 
-  // 3. Body Content by Type
+  // 3. Body Content
   if (config.type === 'legislator') {
-    const rightBoxX = CARD_WIDTH - padX - 220;
-    const textMaxW = rightBoxX - padX - 40;
-
-    // Portrait or Emblem on right
-    const img = await tryLoadCorsImage(config.imageUrl);
-    if (img) {
-      ctx.save();
-      drawRoundedRect(ctx, rightBoxX, 145, 220, 275, 16);
-      ctx.clip();
-      const scale = Math.max(220 / img.width, 275 / img.height);
-      const dw = img.width * scale;
-      const dh = img.height * scale;
-      ctx.drawImage(img, rightBoxX + (220 - dw) / 2, 145 + (275 - dh) / 2, dw, dh);
-      ctx.restore();
-      drawRoundedRect(ctx, rightBoxX, 145, 220, 275, 16);
-      ctx.strokeStyle = theme.accent;
-      ctx.lineWidth = 3;
-      ctx.stroke();
-    } else {
-      drawParliamentEmblem(ctx, rightBoxX + 110, 270, theme.accent);
-    }
-
-    // Legislator Name
-    ctx.font = `800 68px ${FONT_SANS}`;
-    ctx.fillStyle = '#f8fafc';
-    ctx.fillText(config.title || '', padX, 200);
-
-    // Subtitle (English name or term)
-    let rowStartY = 258;
-    if (config.subtitle) {
-      ctx.font = `500 24px ${FONT_MONO}`;
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillText(config.subtitle, padX, 242);
-      rowStartY = 296;
-    }
-
-    drawInfoRows(ctx, config.rows || [], padX, rowStartY, textMaxW, theme.accent);
+    const portrait = await tryLoadPortrait(config.imageUrl);
+    drawLegislatorBody(ctx, config, portrait, theme, padX);
   } else if (config.type === 'bill') {
-    const textMaxW = CARD_WIDTH - padX * 2;
-    ctx.font = `700 44px ${FONT_SANS}`;
-    ctx.fillStyle = '#f8fafc';
-    const titleLines = wrapText(ctx, config.title || '', textMaxW, 3);
-    let y = 175;
-    for (const line of titleLines) {
-      ctx.fillText(line, padX, y);
-      y += 58;
-    }
-
-    const rowStartY = Math.max(y + 24, 315);
-    drawInfoRows(ctx, config.rows || [], padX, rowStartY, textMaxW, theme.accent);
+    drawBillBody(ctx, config, theme, padX);
   } else {
-    // committee
-    const rightEmblemX = CARD_WIDTH - padX - 80;
-    const textMaxW = rightEmblemX - padX - 110;
-    drawParliamentEmblem(ctx, rightEmblemX, 245, theme.accent);
-
-    ctx.font = `800 54px ${FONT_SANS}`;
-    ctx.fillStyle = '#f8fafc';
-    const titleLines = wrapText(ctx, config.title || '', textMaxW, 2);
-    let y = 190;
-    for (const line of titleLines) {
-      ctx.fillText(line, padX, y);
-      y += 68;
-    }
-
-    if (config.subtitle) {
-      ctx.font = `400 23px ${FONT_SANS}`;
-      ctx.fillStyle = '#cbd5e1';
-      const subLines = wrapText(ctx, config.subtitle, textMaxW, 2);
-      for (const line of subLines) {
-        ctx.fillText(line, padX, y);
-        y += 34;
-      }
-    }
-
-    drawInfoRows(ctx, config.rows || [], padX, Math.max(y + 22, 345), textMaxW, theme.accent);
+    drawCommitteeBody(ctx, config, theme, padX);
   }
 
   // 4. Bottom Promotional Footer Bar (Website Exposure)
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
-  ctx.fillRect(0, CARD_HEIGHT - 104, CARD_WIDTH, 104);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+  ctx.fillRect(0, CARD_HEIGHT - 96, CARD_WIDTH, 96);
   ctx.fillStyle = theme.accent;
-  ctx.fillRect(0, CARD_HEIGHT - 104, CARD_WIDTH, 2);
+  ctx.fillRect(0, CARD_HEIGHT - 96, CARD_WIDTH, 2.5);
 
   ctx.font = `700 24px ${FONT_SANS}`;
   ctx.fillStyle = '#f8fafc';
-  ctx.fillText('立委圖鑑 ｜ 台灣立法院第 1–11 屆歷屆問政資料庫', padX, CARD_HEIGHT - 56);
+  ctx.fillText('立委圖鑑 ｜ 台灣立法院第 1–11 屆歷屆問政資料庫', padX, CARD_HEIGHT - 52);
 
-  ctx.font = `400 20px ${FONT_SANS}`;
+  ctx.font = `400 19px ${FONT_SANS}`;
   ctx.fillStyle = '#94a3b8';
-  ctx.fillText('Google 搜尋「立委圖鑑」或掃描／造訪網址查看更多紀錄', padX, CARD_HEIGHT - 24);
+  ctx.fillText('Google 搜尋「立委圖鑑」或造訪網站查看完整提案、質詢與議事紀錄', padX, CARD_HEIGHT - 20);
 
-  ctx.font = `600 22px ${FONT_MONO}`;
+  ctx.font = `700 22px ${FONT_MONO}`;
   ctx.fillStyle = theme.accent;
   const urlW = ctx.measureText(SITE_URL).width;
-  ctx.fillText(SITE_URL, CARD_WIDTH - padX - urlW, CARD_HEIGHT - 44);
+  ctx.fillText(SITE_URL, CARD_WIDTH - padX - urlW, CARD_HEIGHT - 40);
 
   return canvas;
 }
 
 /**
  * Open interactive Share Card Modal with preview, native share, PNG download, and copy URL.
+ * Accepts either a config object or an async function returning a config object.
  */
-export async function openShareCardModal(config) {
+export async function openShareCardModal(configOrLoader) {
   const existing = document.querySelector('.share-modal-backdrop');
   if (existing) existing.remove();
 
@@ -325,7 +597,7 @@ export async function openShareCardModal(config) {
   });
 
   const header = createElement('div', { className: 'share-modal-header' }, [
-    createElement('strong', { text: '生成分享字卡' }),
+    createElement('strong', { text: '立委圖鑑 — 分享字卡預覽' }),
     createElement('button', {
       type: 'button',
       className: 'share-modal-close',
@@ -337,8 +609,8 @@ export async function openShareCardModal(config) {
 
   const previewArea = createElement('div', { className: 'share-modal-preview' }, [
     createElement('p', {
-      style: 'color: var(--color-text-secondary); font-size: 0.875rem; margin: 40px 0;',
-      text: '正在繪製高畫質字卡...'
+      style: 'color: var(--color-text-secondary); font-size: 0.875rem; margin: 48px 0;',
+      text: '正在彙整問政資料並繪製高畫質字卡...'
     })
   ]);
 
@@ -351,6 +623,7 @@ export async function openShareCardModal(config) {
   document.body.appendChild(backdrop);
 
   try {
+    const config = typeof configOrLoader === 'function' ? await configOrLoader() : configOrLoader;
     const canvas = await generateShareCardCanvas(config);
     const dataUrl = canvas.toDataURL('image/png');
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
@@ -397,7 +670,6 @@ export async function openShareCardModal(config) {
           if (err && err.name === 'AbortError') return;
         }
       }
-      // Desktop fallback: download image + copy link
       downloadImage();
       try {
         await navigator.clipboard.writeText(shareUrl);
@@ -409,7 +681,7 @@ export async function openShareCardModal(config) {
 
     actions.appendChild(createElement('button', {
       type: 'button',
-      className: 'btn btn-primary',
+      className: 'btn-share-featured',
       text: '直接分享圖片',
       onclick: shareNative
     }));

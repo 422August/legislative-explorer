@@ -72,9 +72,19 @@ export async function renderCommitteeDetail({ term, committeeKey = '' } = {}) {
   const allMembers = extractCommitteeMembers(legislators, committeeName);
   const convenors = allMembers.filter(m => m.isConvenor).map(m => m.legislator.name);
 
+  const partyMap = new Map();
+  for (const m of allMembers) {
+    const info = getPartyInfo(m.legislator.party);
+    const key = info.short || m.legislator.party || '無黨籍';
+    const cur = partyMap.get(key) || { name: key, count: 0, color: info.color || '#64748b' };
+    cur.count++;
+    partyMap.set(key, cur);
+  }
+  const partyStats = Array.from(partyMap.values()).sort((a, b) => b.count - a.count);
+
   // Share & Citation Bar
   const shareActions = createElement('div', {
-    style: 'margin: var(--space-3) 0 var(--space-4); display: flex; gap: 8px; flex-wrap: wrap; align-items: center;'
+    style: 'margin: var(--space-3) 0 var(--space-4); display: flex; gap: 10px; flex-wrap: wrap; align-items: center;'
   }, createShareButtons({
     citationLabel: `〈第 ${currentTerm} 屆${committeeName}〉`,
     showToast,
@@ -85,11 +95,9 @@ export async function renderCommitteeDetail({ term, committeeKey = '' } = {}) {
       subtitle: committeeMeta.desc,
       fileName: `第${currentTerm}屆-${committeeName}`,
       shareText: `立法院第 ${currentTerm} 屆${committeeName}`,
-      rows: [
-        { label: '委員人數', value: allMembers.length > 0 ? `${allMembers.length} 位委員` : '依院會分組名單' },
-        { label: '召集委員', value: convenors.length > 0 ? convenors.join('、') : '' },
-        { label: '收錄屆別', value: `中華民國立法院第 ${currentTerm} 屆` }
-      ]
+      memberCount: allMembers.length,
+      convenors,
+      partyStats
     })
   }));
   root.appendChild(shareActions);

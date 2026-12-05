@@ -178,29 +178,68 @@ function renderProfile(container, leg, term) {
     const committees = Array.isArray(leg.committee) && leg.committee.length > 0
       ? leg.committee[leg.committee.length - 1]
       : (typeof leg.committee === 'string' ? leg.committee : '');
-    const edu = Array.isArray(leg.degree) && leg.degree.length > 0 ? leg.degree[0] : '';
 
-    openShareCardModal({
-      type: 'legislator',
-      badge: `第 ${term} 屆立法委員 ｜ ${leg.party || '無黨籍'}`,
-      title: leg.name,
-      subtitle: leg.ename || `中華民國立法院第 ${term} 屆`,
-      imageUrl: leg.picUrl || fallbackImg,
-      fileName: `第${term}屆-${leg.name}`,
-      shareText: `${leg.name}（第 ${term} 屆立法委員｜${leg.party || '無黨籍'}）`,
-      rows: [
-        { label: '選區代表', value: area },
-        { label: '在任狀態', value: leg.hasLeft ? '已離職' : '現任在職' },
-        { label: '委員會', value: committees || '立法院歷屆委員' },
-        { label: '學歷摘要', value: edu }
-      ]
+    openShareCardModal(async () => {
+      let proposeTotal = '-';
+      let cosignTotal = '-';
+      const highlights = [];
+      let highlightsTitle = '近期主提案與連署紀錄';
+
+      if (term === 1) {
+        highlightsTitle = '學歷與經歷摘要';
+        (leg.degree || []).slice(0, 2).forEach(d => highlights.push({ tag: '學歷', text: d }));
+        (leg.experience || []).slice(0, 2).forEach(e => highlights.push({ tag: '經歷', text: e }));
+      } else {
+        const [propRes, cosignRes] = await Promise.allSettled([
+          api.getLegislatorProposeBills(term, leg.name, 1, 3),
+          api.getLegislatorCosignBills(term, leg.name, 1, 3)
+        ]);
+        if (propRes.status === 'fulfilled' && propRes.value) {
+          proposeTotal = `${propRes.value.total ?? 0} 案`;
+          (propRes.value.bills || []).slice(0, 2).forEach(b => {
+            highlights.push({ tag: '主提', text: b['議案名稱'] || b.billName || b['議案編號'] });
+          });
+        }
+        if (cosignRes.status === 'fulfilled' && cosignRes.value) {
+          cosignTotal = `${cosignRes.value.total ?? 0} 案`;
+          (cosignRes.value.bills || []).slice(0, 2).forEach(b => {
+            highlights.push({ tag: '連署', text: b['議案名稱'] || b.billName || b['議案編號'] });
+          });
+        }
+      }
+
+      return {
+        type: 'legislator',
+        badge: `第 ${term} 屆立法委員 ｜ ${leg.party || '無黨籍'}`,
+        title: leg.name,
+        subtitle: leg.ename || `中華民國立法院第 ${term} 屆`,
+        party: leg.party || '無黨籍',
+        statusText: leg.hasLeft ? '已離職' : '現任在職',
+        area,
+        committee: committees || '立法院歷屆委員',
+        imageUrl: leg.picUrl || fallbackImg,
+        fileName: `第${term}屆-${leg.name}`,
+        shareText: `${leg.name}（第 ${term} 屆立法委員｜${leg.party || '無黨籍'}）`,
+        stats: term === 1
+          ? [
+              { label: '屆別', value: '第 1 屆' },
+              { label: '代表任期', value: '1948–1993' }
+            ]
+          : [
+              { label: '本屆主提案', value: proposeTotal },
+              { label: '本屆連署案', value: cosignTotal },
+              { label: '所屬屆別', value: `第 ${term} 屆` }
+            ],
+        highlightsTitle,
+        highlights
+      };
     });
   };
 
   // If Term 1: Provide share/citation actions and return
   if (term === 1) {
     const term1Actions = createElement('div', {
-      style: 'margin-top: var(--space-4); display: flex; gap: 8px; flex-wrap: wrap; align-items: center;'
+      style: 'margin-top: var(--space-4); display: flex; gap: 10px; flex-wrap: wrap; align-items: center;'
     }, createShareButtons({
       citationLabel: `〈${leg.name}（第 ${term} 屆立法委員）〉`,
       showToast,
@@ -210,10 +249,15 @@ function renderProfile(container, leg, term) {
     return;
   }
 
-  // Quick Action Buttons (Direct entry to Bill Search & Meeting Archives from this Legislator)
+  // Quick Action Buttons (Featured Share Button first for maximum visibility)
   const profileActions = createElement('div', {
-    style: 'margin-top: var(--space-4); display: flex; gap: 8px; flex-wrap: wrap; align-items: center;'
+    style: 'margin-top: var(--space-4); display: flex; gap: 10px; flex-wrap: wrap; align-items: center;'
   }, [
+    ...createShareButtons({
+      citationLabel: `〈${leg.name}（第 ${term} 屆立法委員）〉`,
+      showToast,
+      onOpenShareCard: openLegShareCard
+    }),
     createElement('a', {
       href: `/bills?term=${term}&q=${encodeURIComponent(leg.name)}`,
       className: 'btn btn-primary btn-sm',
@@ -228,11 +272,6 @@ function renderProfile(container, leg, term) {
       href: `/term/${term}/meetings`,
       className: 'btn btn-sm',
       text: `第 ${term} 屆會議`
-    }),
-    ...createShareButtons({
-      citationLabel: `〈${leg.name}（第 ${term} 屆立法委員）〉`,
-      showToast,
-      onOpenShareCard: openLegShareCard
     })
   ]);
   container.appendChild(profileActions);

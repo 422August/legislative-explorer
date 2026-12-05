@@ -208,12 +208,12 @@ async function renderBillContent(container, bill, term, billNo) {
   container.appendChild(sheet);
 
   // Share & Citation Bar
-  const proposerText = Array.isArray(proposers) && proposers.length > 0
-    ? proposers.slice(0, 4).join('、') + (proposers.length > 4 ? ` 等 ${proposers.length} 人` : '')
-    : (bill['提案人:str'] || '立法院委員提案');
+  const proposerList = Array.isArray(proposers) && proposers.length > 0
+    ? proposers
+    : (bill['提案人:str'] ? [bill['提案人:str']] : ['立法院委員提案']);
 
   const shareActions = createElement('div', {
-    style: 'margin: var(--space-4) 0; display: flex; gap: 8px; flex-wrap: wrap; align-items: center;'
+    style: 'margin: var(--space-4) 0; display: flex; gap: 10px; flex-wrap: wrap; align-items: center;'
   }, createShareButtons({
     citationLabel: `〈${billName}（${billNo}，第 ${term} 屆）〉`,
     showToast,
@@ -223,12 +223,13 @@ async function renderBillContent(container, bill, term, billNo) {
       title: billName,
       fileName: `議案-${billNo}`,
       shareText: `${billName}（${billNo}）`,
-      rows: [
+      stats: [
         { label: '議案編號', value: billNo },
         { label: '最新進度', value: dateStr || '-' },
-        { label: '提案人', value: proposerText },
-        { label: '連署人數', value: Array.isArray(cosigners) && cosigners.length > 0 ? `${cosigners.length} 位委員連署` : '' }
-      ]
+        { label: '提案人數', value: `${proposerList.length} 位` },
+        { label: '連署人數', value: Array.isArray(cosigners) ? `${cosigners.length} 位` : '0 位' }
+      ],
+      proposers: proposerList
     })
   }));
   container.appendChild(shareActions);

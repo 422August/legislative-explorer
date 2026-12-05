@@ -43,6 +43,38 @@
   font-size: var(--font-size-xs);
 }
 
+/* Prominent Featured Share Card Button */
+.btn-share-featured {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 18px;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  border-radius: var(--radius-sm);
+  border: 1px solid #b7791f;
+  background: linear-gradient(135deg, #d69e2e 0%, #b7791f 100%);
+  color: #0f172a;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(183, 121, 31, 0.28);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+  white-space: nowrap;
+}
+
+.btn-share-featured:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(183, 121, 31, 0.4);
+  filter: brightness(1.05);
+}
+
+.btn-share-featured svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
 /* Subtle Institutional Tags (No colorful pill bubbles) */
 .tag {
   display: inline-flex;
