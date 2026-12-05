@@ -448,21 +448,25 @@ export function createLegislatorImg({ picUrl, sex, alt, width = 320 }) {
   const originalUrl = picUrl || fallbackImg;
   const primaryUrl = getOptimizedImageUrl(originalUrl, width) || fallbackImg;
 
+  const isCdn = primaryUrl !== originalUrl && primaryUrl.startsWith('https://wsrv.nl/');
   const img = createElement('img', {
     src: primaryUrl,
     alt: alt || '立法委員肖像',
     loading: 'lazy',
     decoding: 'async',
-    referrerpolicy: 'no-referrer'
+    referrerpolicy: 'no-referrer',
+    ...(isCdn ? { crossorigin: 'anonymous' } : {})
   });
 
   img.addEventListener('error', function () {
     const stage = this.dataset.fallbackStage || '0';
     if (stage === '0' && primaryUrl !== originalUrl && originalUrl !== fallbackImg) {
       this.dataset.fallbackStage = '1';
+      this.removeAttribute('crossorigin');
       this.src = originalUrl;
     } else if (this.src !== fallbackImg && !this.src.endsWith(fallbackImg)) {
       this.dataset.fallbackStage = '2';
+      this.removeAttribute('crossorigin');
       this.src = fallbackImg;
     }
   });

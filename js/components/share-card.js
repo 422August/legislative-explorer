@@ -63,7 +63,7 @@ function loadImage(src, useCors) {
     if (!src) return resolve(null);
     const img = new Image();
     if (useCors) img.crossOrigin = 'anonymous';
-    const timer = setTimeout(() => resolve(null), 1500);
+    const timer = setTimeout(() => resolve(null), 7000);
     img.onload = () => {
       clearTimeout(timer);
       resolve(img);
@@ -76,23 +76,31 @@ function loadImage(src, useCors) {
   });
 }
 
+function loadImageStrict(src, useCors) {
+  return loadImage(src, useCors).then((img) => {
+    if (!img) throw new Error('Image load failed');
+    return img;
+  });
+}
+
 async function tryLoadPortrait(url) {
   if (!url) return null;
   if (url.startsWith('/')) {
     return loadImage(url, false);
   }
-  // 1. Try fast CDN-resized WebP (with CORS headers)
   const optimized = getOptimizedImageUrl(url, 400);
-  if (optimized && optimized !== url) {
-    const viaCdn = await loadImage(optimized, true);
-    if (viaCdn) return viaCdn;
-  }
-  // 2. Fallback to same-origin Vercel CORS proxy
   const proxied = `/api/image-proxy?url=${encodeURIComponent(url)}`;
-  const viaProxy = await loadImage(proxied, true);
-  if (viaProxy) return viaProxy;
-  // 3. Direct CORS attempt
-  return loadImage(url, true);
+  const candidates = [];
+  if (optimized && optimized !== url) {
+    candidates.push(loadImageStrict(optimized, true));
+  }
+  candidates.push(loadImageStrict(proxied, true));
+
+  try {
+    return await Promise.any(candidates);
+  } catch {
+    return loadImage(url, true);
+  }
 }
 
 function drawMonogramBox(ctx, x, y, w, h, name) {
