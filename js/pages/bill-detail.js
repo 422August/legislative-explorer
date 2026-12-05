@@ -3,8 +3,6 @@ import { api } from '../api.js';
 import { getTermMeta, createElement, formatDate, getAttachmentInfo, normalizeAttachmentUrl, updatePageMeta, createShareButtons } from '../utils.js';
 import { showToast } from '../components/toast.js';
 import { openShareCardModal } from '../components/share-card.js';
-import { showToast } from '../components/toast.js';
-import { openShareCardModal } from '../components/share-card.js';
 
 export async function renderBillDetail({ term, billNo }) {
   const t = parseInt(term, 10);
