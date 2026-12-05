@@ -1,6 +1,8 @@
-# Legislative Explorer
+# 立委圖鑑（Taiwan Legislative Archive）
 
-A historical Legislative Yuan member and parliamentary record search system.
+台灣立法院第 1 屆（1948 年）至第 11 屆歷屆立法委員名錄與問政紀錄檢索系統。
+
+A historical Legislative Yuan member and parliamentary record search system for Taiwan.
 
 Supports legislators from the 1st through 11th Legislative Yuan, including member directories, profiles, legislative proposals, attendance records, and parliamentary proceedings.
 

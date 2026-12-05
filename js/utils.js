@@ -347,8 +347,10 @@ export function extractCommitteeMembers(legislators = [], committeeName = '', se
   });
 }
 
-const SITE_NAME = '立法院歷屆問政檢索系統 ｜ Legislative Explorer';
-const DEFAULT_DESC = '中華民國立法院歷屆立法委員暨問政紀錄檢索系統，收錄第1屆至第11屆委員名錄、法律提案、委員會、議程會議與質詢紀錄。';
+const SITE_SHORT_NAME = '立委圖鑑';
+const SITE_NAME = '立委圖鑑｜立法院第 1–11 屆歷屆立委名錄與問政紀錄檢索';
+const DEFAULT_DESC = '立委圖鑑收錄中華民國台灣立法院第1屆（1948年）至第11屆歷屆立法委員名錄、政黨選區、法律提案、委員會、議事會議與質詢紀錄檢索。';
+const DEFAULT_ROBOTS = 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1';
 
 function setMetaContent(selector, content) {
   const el = document.querySelector(selector);
@@ -357,13 +359,15 @@ function setMetaContent(selector, content) {
   }
 }
 
-export function updatePageMeta({ title, description, path } = {}) {
-  const fullTitle = title ? `${title} ｜ 立法院歷屆問政檢索系統` : SITE_NAME;
+export function updatePageMeta({ title, description, path, robots } = {}) {
+  const fullTitle = title ? `${title}｜${SITE_SHORT_NAME}` : SITE_NAME;
   const desc = description || DEFAULT_DESC;
   const canonicalUrl = `${window.location.origin}${path || (window.location.pathname + window.location.search)}`;
 
   document.title = fullTitle;
   setMetaContent('meta[name="description"]', desc);
+  setMetaContent('meta[name="robots"]', robots || DEFAULT_ROBOTS);
+  setMetaContent('meta[property="og:site_name"]', SITE_SHORT_NAME);
   setMetaContent('meta[property="og:title"]', fullTitle);
   setMetaContent('meta[property="og:description"]', desc);
   setMetaContent('meta[property="og:url"]', canonicalUrl);

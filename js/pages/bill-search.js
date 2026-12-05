@@ -166,8 +166,9 @@ export async function renderBillSearch({ searchParams = '' }) {
     if (state.query) titleParts.unshift(`「${state.query}」`);
     updatePageMeta({
       title: titleParts.join(' '),
-      description: `立法院法律議案、草案、修正條文與提案委員檢索${state.term ? `（第 ${state.term} 屆）` : ''}。`,
-      path: targetUrl
+      description: `立委圖鑑提供立法院法律議案、草案、修正條文與提案委員檢索${state.term ? `（第 ${state.term} 屆）` : ''}。`,
+      path: state.query ? '/bills' : targetUrl,
+      robots: state.query ? 'noindex, follow' : undefined
     });
 
     try {

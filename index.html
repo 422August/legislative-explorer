@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>立法院歷屆問政檢索系統 ｜ Legislative Explorer</title>
-  <meta name="description" content="中華民國立法院第1屆至第11屆立法委員名錄、法律提案、委員會、議事會議與質詢紀錄檢索。">
-  <meta name="keywords" content="立法院,立法委員,立委查詢,問政紀錄,法律提案,議案檢索,立法院委員會,會議議事錄,歷屆立委,第11屆立法委員,國會資料庫,Legislative Yuan">
+  <title>立委圖鑑｜立法院第 1–11 屆歷屆立委名錄與問政紀錄檢索</title>
+  <meta name="description" content="立委圖鑑收錄中華民國台灣立法院第1屆（1948年）至第11屆歷屆立法委員名錄、政黨選區、法律提案、委員會、議事會議與質詢紀錄檢索。">
+  <meta name="keywords" content="立委圖鑑,立法院,立法委員,歷屆立委,立委查詢,問政紀錄,法律提案,議案檢索,立法院委員會,會議議事錄,第11屆立法委員,台灣國會資料庫">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
   <meta name="theme-color" content="#1a365d">
   <link rel="canonical" href="/">
@@ -14,15 +14,17 @@
   <!-- Open Graph -->
   <meta property="og:type" content="website">
   <meta property="og:locale" content="zh_TW">
-  <meta property="og:site_name" content="立法院歷屆問政檢索系統">
-  <meta property="og:title" content="立法院歷屆問政檢索系統 ｜ Legislative Explorer">
-  <meta property="og:description" content="中華民國立法院第1屆至第11屆立法委員名錄、法律提案、委員會、議事會議與質詢紀錄檢索。">
+  <meta property="og:site_name" content="立委圖鑑">
+  <meta property="og:title" content="立委圖鑑｜立法院第 1–11 屆歷屆立委名錄與問政紀錄檢索">
+  <meta property="og:description" content="立委圖鑑收錄中華民國台灣立法院第1屆（1948年）至第11屆歷屆立法委員名錄、政黨選區、法律提案、委員會、議事會議與質詢紀錄檢索。">
   <meta property="og:url" content="/">
+  <meta property="og:image" content="/static/images/favicon.svg">
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="立法院歷屆問政檢索系統 ｜ Legislative Explorer">
-  <meta name="twitter:description" content="中華民國立法院第1屆至第11屆立法委員名錄、法律提案、委員會、議事會議與質詢紀錄檢索。">
+  <meta name="twitter:title" content="立委圖鑑｜立法院第 1–11 屆歷屆立委名錄與問政紀錄檢索">
+  <meta name="twitter:description" content="立委圖鑑收錄中華民國台灣立法院第1屆（1948年）至第11屆歷屆立法委員名錄、政黨選區、法律提案、委員會、議事會議與質詢紀錄檢索。">
+  <meta name="twitter:image" content="/static/images/favicon.svg">
 
   <!-- Structured Data (JSON-LD) -->
   <script type="application/ld+json">
@@ -31,10 +33,10 @@
     "@graph": [
       {
         "@type": "WebSite",
-        "name": "立法院歷屆問政檢索系統",
-        "alternateName": "Legislative Explorer",
+        "name": "立委圖鑑",
+        "alternateName": ["台灣立委圖鑑", "Taiwan Legislative Archive", "LYDB"],
         "inLanguage": "zh-TW",
-        "description": "中華民國立法院第1屆至第11屆立法委員名錄、法律提案、委員會、議事會議與質詢紀錄檢索。",
+        "description": "立委圖鑑收錄中華民國台灣立法院第1屆至第11屆立法委員名錄、法律提案、委員會、議事會議與質詢紀錄檢索。",
         "potentialAction": {
           "@type": "SearchAction",
           "target": "/bills?q={search_term_string}",
@@ -43,10 +45,12 @@
       },
       {
         "@type": "Dataset",
-        "name": "中華民國立法院歷屆委員與議事紀錄彙整",
-        "description": "收錄1948年第1屆至第11屆立法委員名錄、政黨、選區、法律草案提案、委員會分組及會議議事錄。",
+        "name": "立委圖鑑 — 中華民國立法院第1屆至第11屆委員與議事資料庫",
+        "description": "收錄1948年第1屆至第11屆台灣立法委員名錄、政黨、選區、法律草案提案、委員會分組及會議議事錄。",
+        "keywords": ["立委圖鑑", "立法院", "歷屆立法委員", "法律提案", "國會開放資料", "Taiwan Legislative Yuan"],
         "license": "https://creativecommons.org/licenses/by/4.0/",
         "inLanguage": "zh-TW",
+        "temporalCoverage": "1948/..",
         "spatialCoverage": "Taiwan"
       }
     ]
@@ -70,8 +74,8 @@
       <a href="/" class="brand" title="返回歷屆首頁">
         <span class="brand-badge">LYDB</span>
         <div class="brand-title">
-          <span class="brand-name">立法院歷屆問政檢索系統</span>
-          <span class="brand-subtitle">Legislative Yuan Proceedings & Members Archive (Terms 1–11)</span>
+          <span class="brand-name">立委圖鑑</span>
+          <span class="brand-subtitle">台灣立法院第 1–11 屆歷屆問政與名錄檔案館</span>
         </div>
       </a>
       <nav class="header-nav" aria-label="系統主導覽">
@@ -87,9 +91,9 @@
 
   <main id="app-root">
     <!-- SPA 視圖內容由 router 動態替換；保留語意化索引供搜尋引擎檢索 -->
-    <section aria-label="立法院歷屆索引">
-      <h1>立法院歷屆問政檢索系統</h1>
-      <p>中華民國立法院第 1 屆至第 11 屆立法委員名錄、法律提案、委員會與會議議事錄。</p>
+    <section aria-label="立委圖鑑歷屆索引">
+      <h1>立委圖鑑 — 立法院第 1 屆至第 11 屆歷屆立委名錄與問政資料庫</h1>
+      <p>收錄中華民國台灣立法院第 1 屆（1948 年）至第 11 屆立法委員名錄、法律提案、委員會與會議議事錄。</p>
       <nav aria-label="快速索引">
         <ul>
           <li><a href="/term/11">第 11 屆立法委員名冊 (2024–2028)</a></li>
@@ -97,6 +101,11 @@
           <li><a href="/term/9">第 9 屆立法委員名冊 (2016–2020)</a></li>
           <li><a href="/term/8">第 8 屆立法委員名冊 (2012–2016)</a></li>
           <li><a href="/term/7">第 7 屆立法委員名冊 (2008–2012)</a></li>
+          <li><a href="/term/6">第 6 屆立法委員名冊 (2005–2008)</a></li>
+          <li><a href="/term/5">第 5 屆立法委員名冊 (2002–2005)</a></li>
+          <li><a href="/term/4">第 4 屆立法委員名冊 (1999–2002)</a></li>
+          <li><a href="/term/3">第 3 屆立法委員名冊 (1996–1999)</a></li>
+          <li><a href="/term/2">第 2 屆立法委員名冊 (1993–1996)</a></li>
           <li><a href="/term/1">第 1 屆立法委員名冊 (1948–1993)</a></li>
           <li><a href="/committees">立法院委員會名冊</a></li>
           <li><a href="/bills">立法院法律議案檢索</a></li>
@@ -110,7 +119,7 @@
     <div class="footer-container">
       <div class="footer-top">
         <div>
-          <strong>立法院歷屆問政檢索系統 (Legislative Explorer)</strong>
+          <strong>立委圖鑑（Taiwan Legislative Archive）</strong>
         </div>
         <div class="footer-links">
           <a href="/">屆別目錄</a>

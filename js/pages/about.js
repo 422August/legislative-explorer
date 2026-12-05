@@ -4,7 +4,7 @@ import { createElement, updatePageMeta } from '../utils.js';
 export function renderAbout() {
   updatePageMeta({
     title: '資料庫與授權說明',
-    description: '立法院歷屆問政檢索系統資料來源、OpenFun v2 API、國會圖書館第1屆典藏與開放資料授權說明。',
+    description: '立委圖鑑（Taiwan Legislative Archive）資料來源、OpenFun v2 API、國會圖書館第1屆典藏與開放資料授權說明。',
     path: '/about'
   });
 
@@ -24,7 +24,7 @@ export function renderAbout() {
     createElement('h1', { className: 'page-title', text: '系統架構與資料來源' }),
     createElement('p', {
       style: 'font-size: 0.9375rem; color: var(--color-text-secondary); margin-bottom: 20px;',
-      text: '立法院歷屆問政檢索系統（Legislative Explorer）為純靜態國會資料檢索工具，收錄民國 37 年（1948 年）行憲第 1 屆至現任第 11 屆立法委員名錄、法律提案、議程會議與質詢紀錄。'
+      text: '立委圖鑑（Taiwan Legislative Archive）為純靜態國會資料檢索工具，收錄民國 37 年（1948 年）行憲第 1 屆至現任第 11 屆立法委員名錄、法律提案、議程會議與質詢紀錄。'
     }),
 
     createElement('h2', { style: 'font-size: 1.0625rem; font-weight: 700; margin: 20px 0 8px; border-bottom: 1px solid var(--color-border); padding-bottom: 4px; color: var(--color-primary);', text: '一、技術架構' }),

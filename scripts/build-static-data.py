@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Legislative Explorer - Build Script for Term 1 Data
+立委圖鑑 (Taiwan Legislative Archive) - Build Script for Term 1 Data
 Scrapes all 1,183 1st Term legislators from National Parliamentary Library (lis.ly.gov.tw)
 and outputs static/data/term-01-legislators.json.
 """

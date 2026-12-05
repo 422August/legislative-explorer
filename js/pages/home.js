@@ -13,7 +13,7 @@ export function renderHome() {
 
   // System Header
   const header = createElement('div', { className: 'page-header' }, [
-    createElement('h1', { className: 'page-title', text: '立法院歷屆索引' })
+    createElement('h1', { className: 'page-title', text: '立委圖鑑 — 立法院歷屆索引' })
   ]);
   container.appendChild(header);
 

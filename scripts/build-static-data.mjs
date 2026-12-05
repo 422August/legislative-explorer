@@ -1,6 +1,6 @@
 // scripts/build-static-data.mjs
 /**
- * Legislative Explorer - Node.js Build Script for Term 1 Data
+ * 立委圖鑑 (Taiwan Legislative Archive) - Node.js Build Script for Term 1 Data
  * Fetches Term 1 historical legislators from lis.ly.gov.tw with SSL_OP_LEGACY_SERVER_CONNECT
  * and saves to static/data/term-01-legislators.json
  */
