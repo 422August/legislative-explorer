@@ -9,20 +9,18 @@ Supports legislators from the 1st through 11th Legislative Yuan, including membe
 ## Features
 
 * Search legislators by term and name
-* View official member profiles and service history
-* Browse legislative proposals and co-signatories
-* Browse parliamentary meetings, attendance, and questioning records
+* View official member profiles, service history, and shareable profile cards
+* Search and browse legislative proposals and co-signatories
+* Browse committees, parliamentary meetings, attendance, and questioning records
 * Support for the 1st–11th Legislative Yuan
 
 ## Architecture
 
-* Pure static website
-* HTML5, CSS3, and modern JavaScript
-* No backend
-* No database
-* No npm runtime dependency
-* Hash-based routing
+* Static frontend built with HTML5, CSS3, and modern ES module JavaScript
+* No database and no npm runtime dependency
+* Path-based SPA routing (History API)
 * IndexedDB for client-side caching
+* Vercel Serverless Functions (`api/render.js` for crawler/bot SEO metadata injection and `api/image-proxy.js` for allowlisted legislator portrait CORS proxying)
 
 ### Data Sources
 
@@ -54,7 +52,7 @@ http://localhost:8000
 
 ## Deployment
 
-The project can be deployed directly to GitHub Pages or Vercel as a static site.
+The project is configured for deployment on Vercel (`vercel.json` handles SPA path rewrites, caching headers, and bot SEO routing to `api/render.js`).
 
 ## License
 
