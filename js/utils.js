@@ -356,9 +356,52 @@ export function extractCommitteeMembers(legislators = [], committeeName = '', se
 }
 
 const SITE_SHORT_NAME = '立委圖鑑';
-const SITE_NAME = '立委圖鑑｜立法院第 1–11 屆歷屆立委名錄與問政紀錄檢索';
-const DEFAULT_DESC = '立委圖鑑收錄中華民國台灣立法院第1屆（1948年）至第11屆歷屆立法委員名錄、政黨選區、法律提案、委員會、議事會議與質詢紀錄檢索。';
+const SITE_NAME = '立委圖鑑｜台灣立法院第 1–11 屆立法委員名單、政黨選區與提案查詢';
+const DEFAULT_DESC = '查詢台灣立法院第 1 屆（1948 年）至第 11 屆（2024–2028）2,800+ 位歷屆立法委員名單、政黨席次、選區、學經歷、法律提案進度、委員會召委與質詢紀錄。';
 const DEFAULT_ROBOTS = 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1';
+const DEFAULT_OG_IMAGE_PATH = '/static/images/og-image.png?v=2';
+
+export function getShortPartyName(partyName) {
+  const clean = String(partyName || '').trim();
+  if (!clean || clean === '無' || clean === '無黨籍' || clean === '無黨籍/資料闕如') return '無黨籍';
+  if (clean.includes('中國國民黨') || clean === '國民黨') return '國民黨';
+  if (clean.includes('民主進步黨') || clean === '民進黨') return '民進黨';
+  if (clean.includes('台灣民眾黨') || clean === '民眾黨') return '民眾黨';
+  if (clean.includes('時代力量')) return '時力';
+  if (clean.includes('台灣基進')) return '基進';
+  const stripped = clean.replace(/^(中華民國|台灣|臺灣)/, '').trim() || clean;
+  return stripped.length > 6 ? stripped.slice(0, 6) : stripped;
+}
+
+export function normalizePhotoUrl(url) {
+  if (!url || typeof url !== 'string') return '';
+  const trimmed = url.trim();
+  if (!/^https?:\/\//i.test(trimmed)) return '';
+  return trimmed.replace(/^(https?:\/\/[^/]+)\/+/, '$1/');
+}
+
+export function buildBreadcrumbJsonLd(items) {
+  const origin = (typeof window !== 'undefined' && window.location && window.location.origin)
+    ? window.location.origin
+    : 'https://legislative.august0422.com';
+  return {
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      name: item.name,
+      item: item.url || `${origin}${item.path || '/'}`
+    }))
+  };
+}
+
+function normalizeMetaPath(rawPath) {
+  const raw = rawPath || (window.location.pathname + window.location.search);
+  const [pathnamePart, searchPart] = String(raw).split('?');
+  const withLead = (pathnamePart || '/').startsWith('/') ? (pathnamePart || '/') : `/${pathnamePart}`;
+  const trimmed = withLead.length > 1 ? withLead.replace(/\/+$/, '') : '/';
+  return searchPart ? `${trimmed}?${searchPart}` : trimmed;
+}
 
 function setMetaContent(selector, content) {
   const el = document.querySelector(selector);
@@ -367,10 +410,11 @@ function setMetaContent(selector, content) {
   }
 }
 
-export function updatePageMeta({ title, description, path, robots } = {}) {
+export function updatePageMeta({ title, description, path, robots, image, jsonLd } = {}) {
   const fullTitle = title ? `${title}｜${SITE_SHORT_NAME}` : SITE_NAME;
   const desc = description || DEFAULT_DESC;
-  const canonicalUrl = `${window.location.origin}${path || (window.location.pathname + window.location.search)}`;
+  const canonicalUrl = `${window.location.origin}${normalizeMetaPath(path)}`;
+  const normalizedImg = normalizePhotoUrl(image) || `${window.location.origin}${DEFAULT_OG_IMAGE_PATH}`;
 
   document.title = fullTitle;
   setMetaContent('meta[name="description"]', desc);
@@ -379,12 +423,25 @@ export function updatePageMeta({ title, description, path, robots } = {}) {
   setMetaContent('meta[property="og:title"]', fullTitle);
   setMetaContent('meta[property="og:description"]', desc);
   setMetaContent('meta[property="og:url"]', canonicalUrl);
+  setMetaContent('meta[property="og:image"]', normalizedImg);
   setMetaContent('meta[name="twitter:title"]', fullTitle);
   setMetaContent('meta[name="twitter:description"]', desc);
+  setMetaContent('meta[name="twitter:image"]', normalizedImg);
 
   const canonical = document.querySelector('link[rel="canonical"]');
   if (canonical) {
     canonical.setAttribute('href', canonicalUrl);
+  }
+
+  if (jsonLd) {
+    let script = document.getElementById('page-jsonld');
+    if (!script) {
+      script = document.createElement('script');
+      script.type = 'application/ld+json';
+      script.id = 'page-jsonld';
+      document.head.appendChild(script);
+    }
+    script.textContent = JSON.stringify(jsonLd);
   }
 }
 

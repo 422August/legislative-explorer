@@ -4,10 +4,45 @@ import { navigateTo } from '../router.js';
 
 export function renderHome() {
   const currentTerm = getCurrentTerm();
+  const origin = window.location.origin;
   updatePageMeta({
     title: '',
-    description: `中華民國立法院第1屆至第${currentTerm}屆立法委員名錄、法律提案、委員會、議事會議與質詢紀錄檢索。`,
-    path: '/'
+    description: `查詢台灣立法院第 1 屆（1948 年）至第 ${currentTerm} 屆（2024–2028）2,800+ 位歷屆立法委員名單、政黨席次、選區、學經歷、法律提案進度、委員會召委與質詢紀錄。`,
+    path: '/',
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'WebSite',
+          name: '立委圖鑑',
+          alternateName: ['台灣立委圖鑑', 'Taiwan Legislative Archive', 'LYDB'],
+          url: `${origin}/`,
+          inLanguage: 'zh-TW',
+          description: `立委圖鑑收錄中華民國台灣立法院第1屆至第${currentTerm}屆立法委員名錄、法律提案、委員會、議事會議與質詢紀錄檢索。`,
+          potentialAction: {
+            '@type': 'SearchAction',
+            target: `${origin}/bills?q={search_term_string}`,
+            'query-input': 'required name=search_term_string'
+          }
+        },
+        {
+          '@type': 'Dataset',
+          name: `立委圖鑑 — 中華民國立法院第1屆至第${currentTerm}屆委員與議事資料庫`,
+          description: `立委圖鑑收錄中華民國台灣立法院第1屆（1948年）至第${currentTerm}屆歷屆立法委員名錄、政黨與選區分佈、法律草案提案與連署、委員會分組、會議議事錄及質詢紀錄等國會公開資料。`,
+          url: `${origin}/`,
+          creator: {
+            '@type': 'Organization',
+            name: '立委圖鑑（Taiwan Legislative Archive）',
+            url: `${origin}/`
+          },
+          keywords: ['立委圖鑑', '立法院', '歷屆立法委員', '法律提案', '國會開放資料', 'Taiwan Legislative Yuan'],
+          license: 'https://creativecommons.org/licenses/by/4.0/',
+          inLanguage: 'zh-TW',
+          temporalCoverage: '1948/..',
+          spatialCoverage: 'Taiwan'
+        }
+      ]
+    }
   });
   const container = createElement('div', { className: 'home-page' });
 

@@ -1,6 +1,6 @@
 // js/pages/meeting-list.js
 import { api } from '../api.js';
-import { getTermMeta, createElement, updatePageMeta } from '../utils.js';
+import { getTermMeta, createElement, updatePageMeta, buildBreadcrumbJsonLd } from '../utils.js';
 import { createMeetingItem } from '../components/meeting-item.js';
 import { createSkeletonList } from '../components/skeleton.js';
 import { createPagination } from '../components/pagination.js';
@@ -10,10 +10,30 @@ export async function renderMeetingList({ term }) {
   const t = parseInt(term, 10);
   const meta = getTermMeta(t);
 
+  const yearsLabel = meta.years ? `（${meta.years}）` : '';
+  const meetPath = `/term/${t}/meetings`;
+  const meetTitle = `第${t}屆立法院會議議事錄${yearsLabel}｜院會與委員會排程紀錄`;
+  const meetDesc = `查詢中華民國立法院第${t}屆${yearsLabel}院會、常設委員會與聯席審查會議議程、時間地點與議事紀錄。`;
   updatePageMeta({
-    title: `${meta.name} 會議議事錄`,
-    description: `中華民國立法院${meta.name}院會、常設委員會與聯席審查會議議程與紀錄。`,
-    path: `/term/${t}/meetings`
+    title: meetTitle,
+    description: meetDesc,
+    path: meetPath,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        buildBreadcrumbJsonLd([
+          { name: '首頁', path: '/' },
+          { name: `第 ${t} 屆立法委員`, path: `/term/${t}` },
+          { name: '會議議事錄', path: meetPath }
+        ]),
+        {
+          '@type': 'CollectionPage',
+          name: `${meetTitle}｜立委圖鑑`,
+          description: meetDesc,
+          url: `${window.location.origin}${meetPath}`
+        }
+      ]
+    }
   });
 
   const container = createElement('div', { className: 'meeting-list-page' });

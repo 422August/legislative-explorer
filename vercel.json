@@ -1,7 +1,7 @@
 {
   "functions": {
     "api/render.js": {
-      "includeFiles": "index.html"
+      "includeFiles": "{index.html,static/data/term-01-legislators.json,static/data/term-dates.json}"
     }
   },
   "rewrites": [
@@ -11,7 +11,7 @@
         {
           "type": "header",
           "key": "user-agent",
-          "value": "(?i).*(bot|crawl|spider|slurp|facebookexternalhit|facebot|line|whatsapp|discord|slack|telegram|applebot|threads).*"
+          "value": "(?i).*(bot|crawl|spider|slurp|facebookexternalhit|facebot|line|whatsapp|discord|slack|telegram|applebot|threads|google-inspectiontool|googleother|bingpreview).*"
         }
       ],
       "destination": "/api/render?path=/$1"

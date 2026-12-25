@@ -1,6 +1,6 @@
 import { api } from '../api.js';
 import { TERM_DATES, getCurrentTerm } from '../constants.js';
-import { createElement, updatePageMeta } from '../utils.js';
+import { createElement, updatePageMeta, buildBreadcrumbJsonLd } from '../utils.js';
 import { createBillItem } from '../components/bill-item.js';
 import { createSkeletonList } from '../components/skeleton.js';
 import { createPagination } from '../components/pagination.js';
@@ -161,15 +161,43 @@ export async function renderBillSearch({ searchParams = '' }) {
       history.replaceState(null, '', targetUrl);
     }
 
-    const titleParts = ['法律議案檢索'];
-    if (state.term) titleParts.unshift(`第 ${state.term} 屆`);
-    if (state.query) titleParts.unshift(`「${state.query}」`);
-    updatePageMeta({
-      title: titleParts.join(' '),
-      description: `立委圖鑑提供立法院法律議案、草案、修正條文與提案委員檢索${state.term ? `（第 ${state.term} 屆）` : ''}。`,
-      path: state.query ? '/bills' : targetUrl,
-      robots: state.query ? 'noindex, follow' : undefined
-    });
+    if (state.query) {
+      const titleParts = [`「${state.query}」法律議案搜尋結果`];
+      if (state.term) titleParts.push(`（第${state.term}屆）`);
+      updatePageMeta({
+        title: titleParts.join(''),
+        description: `搜尋立法院${state.term ? `第${state.term}屆` : '第5–11屆'}「${state.query}」相關法律議案、提案人與審議進度。`,
+        path: targetUrl,
+        robots: 'noindex, follow'
+      });
+    } else {
+      const title = state.term
+        ? `第${state.term}屆立法院法律議案查詢｜法案進度、提案委員與關係文書`
+        : '立法院法律議案查詢｜第5–11屆法案進度、提案委員與關係文書';
+      const description = state.term
+        ? `檢索立法院第 ${state.term} 屆法律修正草案、提案委員、連署人、審議進度與官方關係文書（PDF/DOC）。`
+        : '免費檢索立法院第 5 屆至第 11 屆法律修正草案、提案委員、連署人、審議進度與官方關係文書（PDF/DOC）。';
+      updatePageMeta({
+        title,
+        description,
+        path: '/bills',
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@graph': [
+            buildBreadcrumbJsonLd([
+              { name: '首頁', path: '/' },
+              { name: '法律議案查詢', path: '/bills' }
+            ]),
+            {
+              '@type': 'WebPage',
+              name: `${title}｜立委圖鑑`,
+              description,
+              url: `${window.location.origin}/bills`
+            }
+          ]
+        }
+      });
+    }
 
     try {
       const data = await api.searchBills({

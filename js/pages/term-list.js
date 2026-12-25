@@ -1,6 +1,6 @@
 // js/pages/term-list.js
 import { api } from '../api.js';
-import { getTermMeta, createElement, updatePageMeta } from '../utils.js';
+import { getTermMeta, createElement, updatePageMeta, getShortPartyName, buildBreadcrumbJsonLd } from '../utils.js';
 import { createLegislatorCard } from '../components/legislator-card.js';
 import { createFilterBar } from '../components/filter-bar.js';
 import { createSkeletonCards } from '../components/skeleton.js';
@@ -13,10 +13,28 @@ export async function renderTermList({ term }) {
   const t = parseInt(term, 10);
   const meta = getTermMeta(t);
 
+  const yearsLabel = meta.years ? `（${meta.years}）` : '';
+  const initialTitle = `第${t}屆立法委員名單${yearsLabel}｜政黨選區與提案查詢`;
+  const initialDesc = `完整收錄立法院第${t}屆${yearsLabel}立法委員名單。依政黨、選區快速篩選，查閱每位委員學經歷、委員會與法律提案紀錄。`;
   updatePageMeta({
-    title: `${meta.name} 立法委員名冊 (${meta.years})`,
-    description: `中華民國立法院${meta.name}（${meta.years}）全體立法委員名冊、政黨席次、選區分佈與問政紀錄查詢。`,
-    path: `/term/${t}`
+    title: initialTitle,
+    description: initialDesc,
+    path: `/term/${t}`,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        buildBreadcrumbJsonLd([
+          { name: '首頁', path: '/' },
+          { name: `第 ${t} 屆立法委員名單`, path: `/term/${t}` }
+        ]),
+        {
+          '@type': 'CollectionPage',
+          name: `${initialTitle}｜立委圖鑑`,
+          description: initialDesc,
+          url: `${window.location.origin}/term/${t}`
+        }
+      ]
+    }
   });
 
   const container = createElement('div', { className: 'term-list-page' });
@@ -78,6 +96,54 @@ export async function renderTermList({ term }) {
   // Load Data
   try {
     const legislators = await api.getTermLegislators(t);
+    const partyCounts = new Map();
+    const seenNames = new Set();
+    const uniqueNames = [];
+    for (const l of legislators) {
+      const p = getShortPartyName(l.party || '無黨籍');
+      partyCounts.set(p, (partyCounts.get(p) || 0) + 1);
+      if (l.name && !seenNames.has(l.name)) {
+        seenNames.add(l.name);
+        uniqueNames.push(l.name);
+      }
+    }
+    const partySummary = Array.from(partyCounts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([p, c]) => `${p} ${c} 席`)
+      .join('、');
+    const enrichedTitle = `第${t}屆立法委員名單${yearsLabel}｜${legislators.length}席政黨選區與提案查詢`;
+    const enrichedDesc = `完整收錄立法院第${t}屆${yearsLabel}${legislators.length}位立法委員名單${partySummary ? `（${partySummary}）` : ''}。依政黨、選區快速篩選，查閱每位委員學經歷、委員會與法律提案紀錄。`;
+    updatePageMeta({
+      title: enrichedTitle,
+      description: enrichedDesc,
+      path: `/term/${t}`,
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          buildBreadcrumbJsonLd([
+            { name: '首頁', path: '/' },
+            { name: `第 ${t} 屆立法委員名單`, path: `/term/${t}` }
+          ]),
+          {
+            '@type': 'CollectionPage',
+            name: `${enrichedTitle}｜立委圖鑑`,
+            description: enrichedDesc,
+            url: `${window.location.origin}/term/${t}`,
+            mainEntity: {
+              '@type': 'ItemList',
+              numberOfItems: uniqueNames.length,
+              itemListElement: uniqueNames.slice(0, 50).map((name, idx) => ({
+                '@type': 'ListItem',
+                position: idx + 1,
+                name,
+                url: `${window.location.origin}/term/${t}/legislator/${encodeURIComponent(name)}`
+              }))
+            }
+          }
+        ]
+      }
+    });
     renderContent(legislators, contentArea, t);
   } catch (err) {
     console.error(err);

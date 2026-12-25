@@ -1,11 +1,28 @@
 // js/pages/about.js
-import { createElement, updatePageMeta } from '../utils.js';
+import { createElement, updatePageMeta, buildBreadcrumbJsonLd } from '../utils.js';
 
 export function renderAbout() {
+  const aboutTitle = '關於立委圖鑑｜資料來源、OpenFun API 與開放資料授權說明';
+  const aboutDesc = '說明立委圖鑑資料來源（立法院開放資料平台、OpenFun v2 API、國會圖書館第1屆典藏）、系統架構與 CC-BY-4.0 授權條款。';
   updatePageMeta({
-    title: '資料庫與授權說明',
-    description: '立委圖鑑（Taiwan Legislative Archive）資料來源、OpenFun v2 API、國會圖書館第1屆典藏與開放資料授權說明。',
-    path: '/about'
+    title: aboutTitle,
+    description: aboutDesc,
+    path: '/about',
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        buildBreadcrumbJsonLd([
+          { name: '首頁', path: '/' },
+          { name: '資料庫說明', path: '/about' }
+        ]),
+        {
+          '@type': 'AboutPage',
+          name: `${aboutTitle}｜立委圖鑑`,
+          description: aboutDesc,
+          url: `${window.location.origin}/about`
+        }
+      ]
+    }
   });
 
   const container = createElement('div', { className: 'about-page' });

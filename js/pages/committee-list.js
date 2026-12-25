@@ -1,14 +1,33 @@
-import { createElement, extractCommitteeMembers, updatePageMeta } from '../utils.js';
+import { createElement, extractCommitteeMembers, updatePageMeta, buildBreadcrumbJsonLd } from '../utils.js';
 import { api } from '../api.js';
 import { TERM_DATES, COMMITTEES_CURRENT, COMMITTEES_SPECIAL, COMMITTEES_HISTORICAL, getCurrentTerm } from '../constants.js';
 import { navigateTo } from '../router.js';
 
 export async function renderCommitteeList({ term } = {}) {
   const currentTerm = parseInt(term, 10) || getCurrentTerm();
+  const commPath = `/term/${currentTerm}/committees`;
+  const commTitle = `第${currentTerm}屆立法院委員會名單｜常設與特種委員會召委與法案查詢`;
+  const commDesc = `查詢立法院第${currentTerm}屆8大常設委員會（內政、外交國防、經濟、財政、教育文化、交通、司法法制、社福衛環）與特種委員會成員名單、召集委員及審查議案。`;
   updatePageMeta({
-    title: `第 ${currentTerm} 屆委員會名冊`,
-    description: `中華民國立法院第 ${currentTerm} 屆常設委員會與特種委員會名冊、召集委員及審查議案。`,
-    path: `/term/${currentTerm}/committees`
+    title: commTitle,
+    description: commDesc,
+    path: commPath,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        buildBreadcrumbJsonLd([
+          { name: '首頁', path: '/' },
+          { name: `第 ${currentTerm} 屆立法委員`, path: `/term/${currentTerm}` },
+          { name: '委員會名單', path: commPath }
+        ]),
+        {
+          '@type': 'CollectionPage',
+          name: `${commTitle}｜立委圖鑑`,
+          description: commDesc,
+          url: `${window.location.origin}${commPath}`
+        }
+      ]
+    }
   });
   const root = createElement('div', { className: 'committee-page' });
 

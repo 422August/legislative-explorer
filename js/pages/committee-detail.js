@@ -1,4 +1,4 @@
-import { createElement, extractCommitteeMembers, getPartyInfo, formatDate, updatePageMeta, createShareButtons, createLegislatorImg } from '../utils.js';
+import { createElement, extractCommitteeMembers, getPartyInfo, formatDate, updatePageMeta, createShareButtons, createLegislatorImg, buildBreadcrumbJsonLd } from '../utils.js';
 import { api } from '../api.js';
 import { createTabs } from '../components/tabs.js';
 import { openShareCardModal } from '../components/share-card.js';
@@ -24,10 +24,30 @@ export async function renderCommitteeDetail({ term, committeeKey = '' } = {}) {
 
   const committeeName = committeeMeta.name;
 
+  const commDetailPath = `/term/${currentTerm}/committee/${encodeURIComponent(committeeName)}`;
+  const commDetailTitle = `${committeeName}（第${currentTerm}屆）｜委員名單、召集委員與審查法案`;
+  const commDetailDesc = `查詢中華民國立法院第${currentTerm}屆${committeeName}歷會期成員名單、召集委員、交付審查法律提案與會議議程紀錄。${committeeMeta.desc || ''}`.slice(0, 145);
   updatePageMeta({
-    title: `${committeeName} - 第 ${currentTerm} 屆`,
-    description: `中華民國立法院第 ${currentTerm} 屆${committeeName}成員名冊、召集委員、審查法律提案與會議議程。`,
-    path: `/term/${currentTerm}/committee/${encodeURIComponent(committeeName)}`
+    title: commDetailTitle,
+    description: commDetailDesc,
+    path: commDetailPath,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        buildBreadcrumbJsonLd([
+          { name: '首頁', path: '/' },
+          { name: `第 ${currentTerm} 屆立法委員`, path: `/term/${currentTerm}` },
+          { name: '委員會名單', path: `/term/${currentTerm}/committees` },
+          { name: committeeName, path: commDetailPath }
+        ]),
+        {
+          '@type': 'CollectionPage',
+          name: `${commDetailTitle}｜立委圖鑑`,
+          description: commDetailDesc,
+          url: `${window.location.origin}${commDetailPath}`
+        }
+      ]
+    }
   });
 
   const root = createElement('div', { class: 'committee-page' });

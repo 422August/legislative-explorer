@@ -55,8 +55,7 @@ async function main() {
 
   // Core pages
   entries.push(buildUrlEntry({ loc: `${SITE_ORIGIN}/`, lastmod: TODAY, changefreq: 'weekly', priority: '1.0' }));
-  entries.push(buildUrlEntry({ loc: `${SITE_ORIGIN}/committees`, changefreq: 'weekly', priority: '0.8' }));
-  entries.push(buildUrlEntry({ loc: `${SITE_ORIGIN}/bills`, changefreq: 'daily', priority: '0.8' }));
+  entries.push(buildUrlEntry({ loc: `${SITE_ORIGIN}/bills`, lastmod: TODAY, changefreq: 'daily', priority: '0.8' }));
   entries.push(buildUrlEntry({ loc: `${SITE_ORIGIN}/about`, changefreq: 'monthly', priority: '0.5' }));
 
   // Term, committee, and meeting index pages
@@ -71,11 +70,13 @@ async function main() {
     if (t >= 2) {
       entries.push(buildUrlEntry({
         loc: `${SITE_ORIGIN}/term/${t}/committees`,
+        lastmod: t === MAX_TERM ? TODAY : undefined,
         changefreq: t === MAX_TERM ? 'weekly' : 'monthly',
         priority: '0.7'
       }));
       entries.push(buildUrlEntry({
         loc: `${SITE_ORIGIN}/term/${t}/meetings`,
+        lastmod: t === MAX_TERM ? TODAY : undefined,
         changefreq: t === MAX_TERM ? 'weekly' : 'monthly',
         priority: t === MAX_TERM ? '0.7' : '0.6'
       }));

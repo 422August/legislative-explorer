@@ -1,6 +1,6 @@
 // js/pages/bill-detail.js
 import { api } from '../api.js';
-import { getTermMeta, createElement, formatDate, getAttachmentInfo, normalizeAttachmentUrl, updatePageMeta, createShareButtons } from '../utils.js';
+import { getTermMeta, createElement, formatDate, getAttachmentInfo, normalizeAttachmentUrl, updatePageMeta, createShareButtons, buildBreadcrumbJsonLd } from '../utils.js';
 import { showToast } from '../components/toast.js';
 import { openShareCardModal } from '../components/share-card.js';
 
@@ -8,10 +8,30 @@ export async function renderBillDetail({ term, billNo }) {
   const t = parseInt(term, 10);
   const meta = getTermMeta(t);
 
+  const billPath = `/term/${t}/bill/${encodeURIComponent(billNo)}`;
+  const initialTitle = `第${t}屆立法院議案 ${billNo} 提案與審議進度`;
+  const initialDesc = `查詢中華民國立法院第${t}屆議案（編號 ${billNo}）之提案委員、連署人、審議進度與官方關係文書。`;
   updatePageMeta({
-    title: `議案 ${billNo} - ${meta.name}`,
-    description: `中華民國立法院${meta.name}議案 ${billNo} 審議進度、提案人、連署人與關係文書全文。`,
-    path: `/term/${t}/bill/${billNo}`
+    title: initialTitle,
+    description: initialDesc,
+    path: billPath,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        buildBreadcrumbJsonLd([
+          { name: '首頁', path: '/' },
+          { name: '法律議案查詢', path: '/bills' },
+          { name: `議案 ${billNo}`, path: billPath }
+        ]),
+        {
+          '@type': 'Legislation',
+          name: `${initialTitle}｜立委圖鑑`,
+          legislationIdentifier: billNo,
+          description: initialDesc,
+          url: `${window.location.origin}${billPath}`
+        }
+      ]
+    }
   });
 
   const container = createElement('div', { className: 'bill-detail-page' });
@@ -75,17 +95,40 @@ export async function renderBillDetail({ term, billNo }) {
 
 async function renderBillContent(container, bill, term, billNo) {
   const billName = bill['議案名稱'] || bill.billName || '立法院審議議案';
-  updatePageMeta({
-    title: `${billName} (${billNo})`,
-    description: `立法院第 ${term} 屆議案「${billName}」（${billNo}）之提案人、連署人、審議進度與關係文書。`,
-    path: `/term/${term}/bill/${billNo}`
-  });
   const rawDate = bill['最新進度日期'] || bill['提案日期'] || '';
   const dateStr = formatDate(rawDate);
   const proposers = bill['提案人'] || [];
   const cosigners = bill['連署人'] || [];
   const billStatus = bill['議案狀態'] || bill['最新進度'] || '排入院會審查';
   const sessionInfo = bill['會議代碼:str'] || bill['會議名稱'] || (bill['會期'] ? `第 ${bill['會期']} 會期` : '-');
+  const billPath = `/term/${term}/bill/${encodeURIComponent(billNo)}`;
+  const shortBillName = billName.length > 36 ? `${billName.slice(0, 35)}…` : billName;
+  const rawBillDesc = `立法院第${term}屆「${billName}」（議案編號 ${billNo}）${proposers.length > 0 ? `，提案人：${proposers.slice(0, 3).join('、')}` : ''}${billStatus ? `，目前進度：${billStatus}` : ''}${rawDate ? `（${rawDate}）` : ''}。查詢完整連署委員與關係文書。`;
+  const billDesc = rawBillDesc.length > 145 ? `${rawBillDesc.slice(0, 144)}…` : rawBillDesc;
+  updatePageMeta({
+    title: `${shortBillName}（第${term}屆議案 ${billNo}）`,
+    description: billDesc,
+    path: billPath,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        buildBreadcrumbJsonLd([
+          { name: '首頁', path: '/' },
+          { name: '法律議案查詢', path: '/bills' },
+          { name: `議案 ${billNo}`, path: billPath }
+        ]),
+        {
+          '@type': 'Legislation',
+          name: billName,
+          legislationIdentifier: billNo,
+          ...(rawDate ? { datePublished: rawDate } : {}),
+          ...(proposers.length > 0 ? { author: proposers.slice(0, 5).map(p => ({ '@type': 'Person', name: p })) } : {}),
+          description: billDesc,
+          url: `${window.location.origin}${billPath}`
+        }
+      ]
+    }
+  });
 
   // Official Bill Metadata Sheet
   const sheet = createElement('div', { className: 'dossier-sheet' });

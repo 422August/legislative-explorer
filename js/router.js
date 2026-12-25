@@ -133,11 +133,15 @@ export class Router {
     const curTerm = getCurrentTerm();
     const pathname = currentPath.split('?')[0];
 
-    // 動態同步導航列「現任國會」文字與連結
+    // 動態同步導航列「現任國會」與「委員會」連結
     const curNav = document.getElementById('nav-current-term');
     if (curNav) {
       curNav.textContent = `第 ${curTerm} 屆現任`;
       curNav.setAttribute('href', `/term/${curTerm}`);
+    }
+    const commNav = document.getElementById('nav-committees');
+    if (commNav) {
+      commNav.setAttribute('href', `/term/${curTerm}/committees`);
     }
 
     navLinks.forEach(link => {

@@ -1,6 +1,6 @@
 // js/pages/legislator-detail.js
 import { api } from '../api.js';
-import { getTermMeta, createElement, formatDate, updatePageMeta, createShareButtons, createLegislatorImg } from '../utils.js';
+import { getTermMeta, createElement, formatDate, updatePageMeta, createShareButtons, createLegislatorImg, getShortPartyName, normalizePhotoUrl, buildBreadcrumbJsonLd } from '../utils.js';
 import { createTabs } from '../components/tabs.js';
 import { openShareCardModal } from '../components/share-card.js';
 import { createBillItem } from '../components/bill-item.js';
@@ -14,10 +14,34 @@ export async function renderLegislatorDetail({ term, name }) {
   const meta = getTermMeta(t);
   const legName = decodeURIComponent(name);
 
+  const legPath = `/term/${t}/legislator/${encodeURIComponent(legName)}`;
+  const initialDesc = `查詢中華民國立法院第${t}屆立法委員${legName}之政黨選區、學經歷、所屬委員會、法律提案、會議出席與質詢紀錄。`;
   updatePageMeta({
-    title: `${legName} - ${meta.name}立法委員`,
-    description: `中華民國立法院${meta.name}立法委員${legName}檔案、學經歷、所屬委員會、法律提案、會議出席與質詢紀錄。`,
-    path: `/term/${t}/legislator/${encodeURIComponent(legName)}`
+    title: `${legName}｜第${t}屆立法委員 提案・學經歷・委員會檔案`,
+    description: initialDesc,
+    path: legPath,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        buildBreadcrumbJsonLd([
+          { name: '首頁', path: '/' },
+          { name: `第 ${t} 屆立法委員`, path: `/term/${t}` },
+          { name: legName, path: legPath }
+        ]),
+        {
+          '@type': 'ProfilePage',
+          name: `${legName}｜第${t}屆立法委員 提案・學經歷・委員會檔案`,
+          url: `${window.location.origin}${legPath}`,
+          mainEntity: {
+            '@type': 'Person',
+            name: legName,
+            jobTitle: `中華民國立法院第 ${t} 屆立法委員`,
+            description: initialDesc,
+            url: `${window.location.origin}${legPath}`
+          }
+        }
+      ]
+    }
   });
 
   const container = createElement('div', { className: 'legislator-detail-page' });
@@ -33,16 +57,23 @@ export async function renderLegislatorDetail({ term, name }) {
   container.appendChild(breadcrumb);
 
   // Loading skeleton (rendered immediately while fetching)
+  const loadingHeader = createElement('div', { className: 'page-header', id: 'leg-loading-header' }, [
+    createElement('h1', { className: 'page-title', text: legName }),
+    createElement('p', { className: 'page-desc', text: `立法院第 ${t} 屆立法委員` })
+  ]);
+  container.appendChild(loadingHeader);
   const placeholder = createElement('div', { className: 'skeleton-card', style: 'height: 240px; margin-bottom: 20px;' });
   container.appendChild(placeholder);
 
   (async () => {
     try {
       const legislator = await api.getLegislatorDetail(t, legName);
+      loadingHeader.remove();
       placeholder.remove();
       renderProfile(container, legislator, t);
     } catch (err) {
       console.error(err);
+      loadingHeader.remove();
       placeholder.remove();
       showToast(`載入委員檔案失敗：${err.message}`, 'error');
       container.appendChild(createElement('div', { className: 'empty-state' }, [
@@ -62,6 +93,73 @@ function renderProfile(container, leg, term) {
   const fallbackImg = leg.sex === '女'
     ? '/static/images/placeholder-female.svg'
     : '/static/images/placeholder-male.svg';
+  const party = leg.party || '無黨籍';
+  const shortParty = getShortPartyName(party);
+  const area = leg.areaName || (term === 1 ? '第一屆代表' : '全國不分區及僑居國外國民');
+  const shortArea = area.includes('全國不分區')
+    ? '不分區'
+    : area.replace(/選舉區$/, '').replace(/第(\d+)選區/, '第$1選區');
+  const legPath = `/term/${term}/legislator/${encodeURIComponent(leg.name)}`;
+  const uniqueCommittees = Array.from(new Set(
+    (Array.isArray(leg.committee) ? leg.committee : [])
+      .map(c => String(c || '').replace(/^第\d+屆第\d+會期[：:\s]*/, '').replace(/[（(].*?[）)]/g, '').trim())
+      .filter(Boolean)
+  ));
+  const topCommittees = uniqueCommittees.slice(0, 2).join('、');
+  const bioHighlight = [...(leg.degree || []).slice(0, 1), ...(leg.experience || []).slice(0, 1)].join('；').slice(0, 40);
+
+  function applyLegMeta(proposeTotal, cosignTotal) {
+    const title = term === 1
+      ? `${leg.name}｜${shortParty}・${shortArea} 第1屆立法委員學經歷檔案`
+      : `${leg.name}｜${shortParty}・${shortArea} 第${term}屆立委提案與學經歷`;
+    const rawDesc = (term >= 5 && typeof proposeTotal === 'number')
+      ? `${leg.name}（${party}，${area}）第${term}屆立法委員完整檔案：主提案 ${proposeTotal} 件${typeof cosignTotal === 'number' ? `、連署 ${cosignTotal} 件` : ''}${topCommittees ? `，曾任${topCommittees}` : ''}。查詢學經歷、法律提案原文、會議出席與質詢紀錄。`
+      : `${leg.name}（${party}，${area}）第${term}屆立法委員檔案${topCommittees ? `，所屬${topCommittees}` : ''}${bioHighlight ? `。學經歷：${bioHighlight}` : ''}。查詢完整委員資料、委員會與問政紀錄。`;
+    const description = rawDesc.length > 140 ? `${rawDesc.slice(0, 139)}…` : rawDesc;
+    const normalizedImg = normalizePhotoUrl(leg.picUrl);
+    const canonicalUrl = `${window.location.origin}${legPath}`;
+
+    updatePageMeta({
+      title,
+      description,
+      path: legPath,
+      image: leg.picUrl,
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          buildBreadcrumbJsonLd([
+            { name: '首頁', path: '/' },
+            { name: `第 ${term} 屆立法委員`, path: `/term/${term}` },
+            { name: leg.name, path: legPath }
+          ]),
+          {
+            '@type': 'ProfilePage',
+            name: `${title}｜立委圖鑑`,
+            url: canonicalUrl,
+            mainEntity: {
+              '@type': 'Person',
+              name: leg.name,
+              ...(leg.ename ? { alternateName: leg.ename } : {}),
+              jobTitle: `中華民國立法院第 ${term} 屆立法委員`,
+              affiliation: { '@type': 'Organization', name: party },
+              ...(normalizedImg ? { image: normalizedImg } : {}),
+              ...(Array.isArray(leg.degree) && leg.degree.length > 0 ? { alumniOf: leg.degree.slice(0, 3) } : {}),
+              description,
+              url: canonicalUrl
+            }
+          }
+        ]
+      }
+    });
+  }
+
+  applyLegMeta(null, null);
+
+  // Semantic page header for SEO & accessibility
+  container.appendChild(createElement('div', { className: 'page-header' }, [
+    createElement('h1', { className: 'page-title', text: leg.name }),
+    createElement('p', { className: 'page-desc', text: `立法院第 ${term} 屆立法委員｜${party}｜${area}` })
+  ]));
 
   // Official Member Dossier Sheet
   const dossier = createElement('div', { className: 'dossier-sheet' });
@@ -266,6 +364,7 @@ function renderProfile(container, leg, term) {
     }),
     createElement('a', {
       href: `/bills?term=${term}&q=${encodeURIComponent(leg.name)}`,
+      rel: 'nofollow',
       className: 'btn btn-primary btn-sm',
       text: `${leg.name} 相關議案`
     }),
@@ -315,12 +414,22 @@ function renderProfile(container, leg, term) {
     try {
       if (tabId === 'propose') {
         const data = await api.getLegislatorProposeBills(term, leg.name, page);
-        if (page === 1) cachedPropose = data;
+        if (page === 1) {
+          cachedPropose = data;
+          if (typeof data.total === 'number') {
+            applyLegMeta(data.total, cachedCosign && typeof cachedCosign.total === 'number' ? cachedCosign.total : null);
+          }
+        }
         tabs.setCount('propose', data.total);
         renderBillsTab(data, page, 'propose');
       } else if (tabId === 'cosign') {
         const data = await api.getLegislatorCosignBills(term, leg.name, page);
-        if (page === 1) cachedCosign = data;
+        if (page === 1) {
+          cachedCosign = data;
+          if (cachedPropose && typeof cachedPropose.total === 'number' && typeof data.total === 'number') {
+            applyLegMeta(cachedPropose.total, data.total);
+          }
+        }
         tabs.setCount('cosign', data.total);
         renderBillsTab(data, page, 'cosign');
       } else if (tabId === 'meets') {
@@ -364,6 +473,7 @@ function renderProfile(container, leg, term) {
       }),
       createElement('a', {
         href: `/bills?term=${term}&q=${encodeURIComponent(leg.name)}`,
+        rel: 'nofollow',
         className: 'btn btn-sm',
         text: `搜尋 ${leg.name} 議案 →`
       })
